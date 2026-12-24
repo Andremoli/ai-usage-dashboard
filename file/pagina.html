@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard consumi</title>
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--ring:rgba(11,11,11,.1);--seg:#ececec;
+--claude:#f47230;--codex:#257de0;--antigravity:#00b894;--altri:#8a8a8a;--bar:#257de0;
+--h1:#cce3fd;--h2:#9dc8f7;--h3:#6aabf1;--h4:#338ced;--h5:#2370cd;--h6:#1757ac;--h7:#0e3d7e}
+@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--base:#474747;--ring:rgba(255,255,255,.1);--seg:#262626;
+--claude:#e76624;--codex:#338ced;--antigravity:#00a888;--altri:#858585;--bar:#338ced;
+--h1:#0e3d7e;--h2:#1757ac;--h3:#2370cd;--h4:#338ced;--h5:#6aabf1;--h6:#9dc8f7;--h7:#cce3fd}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1160px;margin:auto;padding:24px 20px 56px}
+.riga1{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;border-bottom:1px solid var(--grid);margin-bottom:16px}
+h1{font-size:22px;margin:0 auto 10px 0}h2{font-size:15px;font-weight:600;margin:0 0 4px}h2:not(:has(+.sub)){margin-bottom:14px}h2+.sub{margin-bottom:14px}
+nav{display:flex;flex-wrap:wrap;gap:2px 20px}nav a{color:var(--ink2);text-decoration:none;padding:6px 0 10px;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+#filtri{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:16px}
+.seg{display:flex;background:var(--seg);border-radius:99px;padding:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+.seg button,.lk{border:0;background:none;color:var(--ink2);padding:6px 14px;border-radius:99px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--ring)}
+.lk{background:var(--seg);color:var(--ink)}
+:is(button,summary,a,input,select):focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--ring);padding:20px;min-width:0;margin-bottom:16px}
+.top{display:grid;grid-template-columns:290px minmax(0,1fr);gap:28px}.due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.hero{font-size:50px;font-weight:650;line-height:1.1;letter-spacing:-.02em}.sub{color:var(--ink2);font-size:13px}
+.ag{display:grid;grid-template-columns:12px 1fr auto;gap:0 10px;margin-top:16px;align-items:baseline}
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%}.ag b{font-weight:600}.ag .n{text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 20px}.v{font-size:25px;font-weight:600;overflow-wrap:anywhere}
+a.tile{color:inherit;text-decoration:none}a.tile:hover .v{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.riga{margin-bottom:13px}.riga div:first-child{display:flex;justify-content:space-between;gap:12px}
+.riga span:first-child{overflow-wrap:anywhere}.tr{height:8px;margin-top:5px}.tr i{display:block;height:8px;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}
+.avviso{padding:11px 15px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--ring);margin-bottom:12px}
+.graf svg{display:block;width:100%}svg text{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+.col{outline:none}.col .hit{fill:transparent}.col:hover .hit,.col:focus .hit{fill:var(--ink);fill-opacity:.06}.col.cl{cursor:pointer}
+#tip{position:fixed;pointer-events:none;background:var(--card);box-shadow:0 0 0 1px var(--ring),0 6px 20px rgba(0,0,0,.18);border-radius:9px;padding:9px 12px;font-size:13px;z-index:9;max-width:320px}
+#tip div{display:flex;gap:8px;align-items:center}#tip div b{margin-left:auto;padding-left:16px}
+summary{cursor:pointer;font-weight:600}.stime{background:none;box-shadow:none;border:1px dashed var(--base)}.stime summary{color:var(--ink2);font-weight:500}.stime .v{font-size:20px}.stime>.sub{margin:10px 0 16px}.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px;border-top:1px solid var(--grid);white-space:nowrap;vertical-align:top}th{color:var(--ink2);font-weight:500;border:0}
+:is(th,td).sx{text-align:left}td.tit{white-space:normal;min-width:230px}th button{border:0;background:none;padding:0;color:inherit}th button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.heat{display:grid;grid-template-columns:38px repeat(24,minmax(22px,1fr));gap:2px;min-width:640px;font-size:12px;color:var(--ink2)}
+.heat div{height:26px;display:flex;align-items:center}.heat .o{justify-content:center;height:20px}.heat .c{border-radius:4px;background:var(--seg)}.heat .c:hover{outline:2px solid var(--ink)}
+.leg{display:flex;gap:4px;align-items:center;margin-top:12px;font-size:12px;color:var(--ink2);flex-wrap:wrap}.leg i{width:22px;height:12px;border-radius:3px}
+.parti{display:flex;gap:2px;height:28px;margin:4px 0 10px}.parti i{border-radius:4px;min-width:3px}
+.nomi{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px}.nomi span{display:flex;gap:7px;align-items:center}
+label{display:block;font-weight:600;margin-bottom:6px}input,select{font:inherit;color:inherit;background:var(--page);border:1px solid var(--base);border-radius:8px;padding:7px 10px}input{width:130px}
+footer{color:var(--ink2);font-size:13px}
+@media(max-width:800px){.top,.due{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:6px 11px}}
+</style></head><body><main>
+<div class="riga1"><h1>Consumi</h1><nav id="nav" aria-label="Pagine"></nav></div>
+<div id="filtri"></div><div id="avvisi"></div><div id="corpo"></div><footer id="piede"></footer>
+</main><div id="tip" hidden></div>
+<script src="dati.js"></script><script src="stato.js"></script>
+<script>
+// ---- utilità ----
+const $=id=>document.getElementById(id),D=window.DATI;
+const el=(tag,cls,...figli)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...figli.filter(x=>x!=null&&x!==''));return e};
+const nf=o=>new Intl.NumberFormat('it-IT',{useGrouping:'always',...o}),n2=nf({minimumFractionDigits:2,maximumFractionDigits:2}),n0=nf({maximumFractionDigits:0}),n1=nf({maximumFractionDigits:1});
+const usd=v=>'$'+n2.format(v),intero=v=>n0.format(v),pct=v=>n1.format(v*100)+'%',quota=(a,b)=>b?a/b:0;
+const unit=(v,d)=>{for(const[s,n]of[[1e9,' Mrd'],[1e6,' Mln'],[1e3,' mila']])if(v>=s)return nf({maximumFractionDigits:d}).format(v/s)+n;return intero(v)};
+const tok=v=>unit(v,v>=1e9?2:v>=1e6?1:0);
+const durata=x=>{const m=Math.round(x);return m<1?'<1 min':m<60?m+' min':m<1440?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):n1.format(m/1440)+' giorni'};
+const chiave=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const data=k=>{const[a,m,g]=k.split('-').map(Number);return new Date(a,m-1,g,12)};
+const piu=(k,n)=>{const d=data(k);d.setDate(d.getDate()+n);return chiave(d)};
+const giorno=(k,o={day:'numeric',month:'short'})=>data(k).toLocaleDateString('it-IT',o),esteso={weekday:'short',day:'numeric',month:'long'};
+const giorni=(da,a)=>{const x=[];for(let g=da;g<=a;g=piu(g,1))x.push(g);return x};
+const ora=h=>String(h).padStart(2,'0'),fascia=h=>`${ora(h)}:00–${ora(h)}:59`,ORE=[...Array(24).keys()];
+const somma=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+const raggr=(a,k,v)=>{const m=new Map();for(const x of a)m.set(k(x),(m.get(k(x))||0)+v(x));return m};
+const token=x=>x.i+x.o+x.r+x.w+x.e;
+const NOTI={claude:'Claude Code',codex:'Codex',antigravity:'Antigravity'},ORD=['claude','codex','antigravity','altri'];
+const fam=a=>NOTI[a]?a:'altri',nomeF=f=>NOTI[f]||'Altri strumenti';
+// ---- impostazioni salvate nel browser ----
+let imp={soglia:0,canone:0};try{imp={...imp,...JSON.parse(localStorage.getItem('dashboard-consumi')||'{}')}}catch{}
+const salvaImp=()=>{try{localStorage.setItem('dashboard-consumi',JSON.stringify(imp))}catch{}};
+// ---- stato ----
+const PER=[['1','Oggi'],['7','7g'],['30','30g'],['90','90g'],['0','Tutto']],MIS=[['c','Costo'],['t','Token']];
+const PAG=[['home','Home'],['sessioni','Sessioni'],['orari','Orari'],['efficienza','Efficienza'],['budget','Budget']];
+let per='30',scelto=null,mis='c',ordine='v',tutte=false,progetto='',oggi,primo,OREL;
+const val=x=>mis==='c'?x.c:x.t??token(x),fmt=v=>mis==='c'?usd(v):tok(v);
+const CTX=4e5; // contesto medio in token oltre il quale una sessione viene segnalata
+function periodo(){
+ if(scelto)return{da:scelto,a:scelto,pda:piu(scelto,-1),pa:piu(scelto,-1),nome:'giorno prima'};
+ if(per==='0')return{da:primo,a:oggi};
+ const da=piu(oggi,1-per);
+ return per==='1'?{da,a:oggi,pda:piu(oggi,-1),pa:piu(oggi,-1),nome:`ieri fino alle ${ora(new Date(D.creato).getHours())}:59`,finoOra:new Date(D.creato).getHours()}
+  :{da,a:oggi,pda:piu(da,-per),pa:piu(da,-1),nome:`${per} giorni precedenti`}}
+const tra=(a,p)=>a.filter(x=>x.g>=p.da&&x.g<=p.a);
+// ---- pezzi comuni ----
+function sugg(e,crea){const m=()=>{const t=$('tip');t.replaceChildren(...crea());t.hidden=false;const r=e.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+  t.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,document.documentElement.clientWidth-w-8))+'px';t.style.top=(r.top-h-8>0?r.top-h-8:Math.min(r.top+12,innerHeight-h-8))+'px'};
+ const v=()=>$('tip').hidden=true;e.addEventListener('pointerenter',m);e.addEventListener('focus',m);e.addEventListener('pointerleave',v);e.addEventListener('blur',v)}
+const punto=c=>{const o=el('span','dot');o.style.background=c;return o};
+const rigaT=(c,n,v)=>el('div','',c&&punto(c),el('span','',n),el('b','',v));
+function seg(nome,op,cur,set){const s=el('div','seg');s.role='group';s.ariaLabel=nome;for(const[v,t]of op){const b=el('button','',t);b.type='button';b.dataset.k=nome+v;b.setAttribute('aria-pressed',v===cur);b.onclick=()=>{set(v);disegna(nome+v)};s.append(b)}return s}
+const card=(t,s,...f)=>el('section','card',t&&el('h2','',t),s&&el('div','sub',s),...f);
+const tile=(a,b,c,href)=>{const e=el(href?'a':'div','tile',el('div','sub',a),el('div','v',b),el('div','sub',c));if(href)e.href=href;return e};
+const tiles=(...t)=>el('div','tiles',...t);
+function barre(m,f=fmt){const r=[...m].sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0),max=r[0]?.[1];if(!r.length)return el('div','sub','Nessuna attività nel periodo');
+ return el('div','',...r.map(([n,v])=>{const i=el('i');i.style.width=v/max*100+'%';return el('div','riga',el('div','',el('span','',n),el('span','',f(v))),el('div','tr',i))}))}
+function tabella(teste,righe,sx=1){const t=el('table'),h=t.createTHead().insertRow(),b=t.createTBody();teste.forEach((x,i)=>{const c=el('th',i<sx?'sx':'',x);c.scope='col';h.append(c)});
+ for(const r of righe){const q=b.insertRow();r.forEach((x,i)=>q.append(x instanceof HTMLTableCellElement?x:el('td',i<sx?'sx':'',x)))}return el('div','scroll',t)}
+const dettagli=(t,...f)=>el('details','card',el('summary','',t),...f);
+// stime: separate dai dati misurati e chiuse finché non servono
+const stime=(t,s,...f)=>{const d=dettagli('Stime · '+t,el('div','sub',s),...f);d.classList.add('stime');return d};
+// colonne impilate: slot = etichette, serie = [{nome,col,v:slot=>numero}]
+function grafico(box,{slot,corta,lunga,serie,f,asse,rif,clic,titolo}){
+ const W=Math.max(280,box.clientWidth),H=290,L=62,B=26,A=14,V=slot.map(g=>serie.map(s=>s.v(g)||0)),max=Math.max(...V.map(x=>somma(x,y=>y)),rif?.v||0)||1;
+ const p=10**Math.floor(Math.log10(max/4)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x*4>=max)||p*10,top=Math.ceil(max/st-1e-9)*st,y=v=>H-B-(H-B-A)*v/top;
+ const s=(t,o,x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in o)e.setAttribute(k,o[k]);if(x!=null)e.textContent=x;return e};
+ const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'group','aria-label':titolo});
+ for(let i=0;i*st<=top*1.0001;i++){const v=i*st;svg.append(s('line',{x1:L,x2:W,y1:y(v),y2:y(v),stroke:v?'var(--grid)':'var(--base)'}),s('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},asse(v)))}
+ const sl=(W-L)/slot.length,bw=Math.max(1,Math.min(24,sl-2)),cc=corta(slot[0]).length<3,ogni=Math.ceil(slot.length/Math.max(1,Math.floor((W-L)/(cc?40:64))));
+ slot.forEach((g,i)=>{const cx=L+sl*(i+.5),x=cx-bw/2,tot=somma(V[i],v=>v),G=s('g',{class:'col'+(clic&&tot?' cl':''),tabindex:tot?0:-1,role:clic&&tot?'button':'img','aria-label':`${lunga(g)}: ${f(tot)}`});
+  G.append(s('rect',{class:'hit',x:L+sl*i,y:A,width:sl,height:H-B-A}));let acc=0;const ult=V[i].findLastIndex(v=>v>0);
+  V[i].forEach((v,j)=>{if(!v)return;const y0=y(acc)-(acc?2:0),y1=Math.min(y(acc+v),y0-1),r=j===ult?Math.min(4,bw/2,y0-y1):0;acc+=v;
+   G.append(s('path',{fill:serie[j].col,d:`M${x},${y0}V${y1+r}Q${x},${y1} ${x+r},${y1}H${x+bw-r}Q${x+bw},${y1} ${x+bw},${y1+r}V${y0}Z`}))});
+  sugg(G,()=>[el('b','',lunga(g)),...(tot?serie.flatMap((q,j)=>V[i][j]?[rigaT(q.col,q.nome,f(V[i][j]))]:[]):[el('div','sub','Nessuna attività')]),...(rif?[rigaT('',rif.nome,f(rif.v))]:[]),...(clic&&tot?[el('div','sub','Clic: vedi le ore')]:[])]);
+  if(clic&&tot){G.onclick=()=>clic(g);G.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();clic(g)}}}
+  svg.append(G);
+  if((cc?i:slot.length-1-i)%ogni===0)svg.append(s('text',{x:Math.min(cx,W-20),y:H-6,'text-anchor':'middle'},corta(g)))});
+ if(rif)svg.append(s('line',{x1:L,x2:W,y1:y(rif.v),y2:y(rif.v),stroke:'var(--ink2)','stroke-width':1.5,'stroke-dasharray':'6 4','pointer-events':'none'}),s('text',{x:L+4,y:y(rif.v)-5,'pointer-events':'none'},`${rif.nome} ${f(rif.v)}`));
+ box.replaceChildren(svg)}
+const asseM=v=>mis==='c'?'$'+nf({maximumFractionDigits:2}).format(v):unit(v,1),asseC=v=>'$'+nf({maximumFractionDigits:2}).format(v);
+// ---- riepilogo per sessione nel periodo ----
+function sessioni(p){
+ const L=tra(D.log,p),m=new Map(D.sessioni.map(s=>[s.id,{...s,c:0,t:0,n:0,x:0,px:0,mi:0,sc:0}]));
+ for(const r of L){const s=m.get(r.s);s.c+=r.c;s.t+=token(r);if(r.b)s.sc+=r.c;else{s.n+=r.n;s.x+=r.x;s.px=Math.max(s.px,r.px);s.mi+=r.mi}}
+ return[...m.values()].filter(s=>s.t>0).map(s=>({...s,ctx:quota(s.x,s.n),v:mis==='c'?s.c:s.t}))}
+const segnali=s=>s.ctx>=CTX?['Contesto lungo']:[];
+function previsione(){const m=oggi.slice(0,7),R=D.righe.filter(r=>r.g.startsWith(m)),speso=somma(R,r=>r.c),ieri=piu(oggi,-1),da=[primo,piu(oggi,-14)].sort()[1],d=data(oggi);
+ const n=da<=ieri?giorni(da,ieri).length:0,media=n?somma(D.righe.filter(r=>r.g>=da&&r.g<=ieri),r=>r.c)/n:speso,rest=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate();
+ return{speso,media,n,rest,tot:speso+media*rest}}
+// ---- pagine ----
+const pagine={
+home(box,p){
+ const R=tra(D.righe,p),T=somma(R,val),att=new Set(R.map(r=>r.g)).size,unGiorno=p.da===p.a,O=tra(OREL,p),pres=ORD.filter(f=>R.some(r=>fam(r.a)===f)),S=sessioni(p);
+ const usate=a=>new Set(D.log.filter(r=>r.g>=p.da&&r.g<=p.a).map(r=>r.s)).size;
+ const nS=f=>f==='claude'?usate():D.usate.filter(s=>fam(s.a)===f&&s.u&&(g=>g>=p.da&&(g<=p.a||per==='0'))(chiave(new Date(s.u)))).length,totS=somma(pres,nS);
+ let conf='';if(p.pda){const Q=p.finoOra!=null?OREL.filter(r=>r.g===p.pda&&r.h<=p.finoOra):D.righe.filter(r=>r.g>=p.pda&&r.g<=p.pa),q=somma(Q,val);
+  conf=p.pda<primo?`Confronto non disponibile: i dati iniziano il ${giorno(primo,{day:'numeric',month:'long'})}`:q?`${T>=q?'▲ +':'▼ −'}${pct(Math.abs(T/q-1))} rispetto a ${p.nome} (${fmt(q)})`:`Nessun consumo: ${p.nome}`}
+ const g=el('div','graf'),nota=el('div','sub'),tit=unGiorno?(mis==='c'?'Costo per ora':'Token elaborati per ora')+' · '+giorno(p.a,{day:'numeric',month:'long'}):mis==='c'?'Costo giornaliero':'Token elaborati al giorno';
+ box.append(el('section','card top',el('div','',el('div','hero',fmt(T)),el('div','sub',`${totS} ${totS===1?'sessione':'sessioni'} · ${att} ${att===1?'giorno attivo':'giorni attivi'}`),el('div','sub',conf),
+  ...pres.map(f=>{const q=R.filter(r=>fam(r.a)===f),c=somma(q,r=>r.c),t=somma(q,token);return el('div','ag',punto(`var(--${f})`),el('div','',el('b','',nomeF(f)),el('div','sub',`${pct(quota(somma(q,val),T))} · ${nS(f)} sess.`)),el('div','n',el('b','',mis==='c'?usd(c):tok(t)),el('div','sub',mis==='c'?tok(t):usd(c))))})),
+  el('div','',el('h2','',tit),el('div','sub',unGiorno?'':'Clicca una barra per vedere le ore di quel giorno'),g,nota)));
+ const serie=(X,k)=>pres.map(f=>({nome:nomeF(f),col:`var(--${f})`,v:s=>somma(X.filter(r=>r[k]===s&&fam(r.a)===f),val)}));
+ if(unGiorno){grafico(g,{slot:ORE,corta:ora,lunga:fascia,serie:serie(O,'h'),f:fmt,asse:asseM,titolo:tit});
+  const manca=T-somma(O,val);if(manca>T*.005&&manca>0)nota.textContent=`${fmt(manca)} non compaiono nel grafico: orario non disponibile.`}
+ else grafico(g,{slot:giorni(p.da<primo?primo:p.da,p.a),corta:k=>giorno(k),lunga:k=>giorno(k,esteso),serie:serie(R,'g'),f:fmt,asse:asseM,titolo:tit,rif:mis==='c'&&imp.soglia?{v:imp.soglia,nome:'Soglia'}:null,clic:k=>{scelto=k;disegna()}});
+ const top=[...S].sort((a,b)=>b.v-a.v)[0],mese=D.righe.filter(r=>r.g.startsWith(oggi.slice(0,7))),rn=somma(S,s=>s.n),h=[...raggr(O,r=>r.h,val)].sort((a,b)=>b[1]-a[1])[0];
+ box.append(card('In breve','',tiles(
+  tile('Consumato questo mese',mis==='c'?usd(somma(mese,r=>r.c)):tok(somma(mese,token)),giorno(oggi,{month:'long',year:'numeric'}),'#budget'),
+  tile('Sessione che pesa di più',top?fmt(top.v):'–',top?`${top.ti} · ${top.p}`:'nessuna attività','#sessioni'),
+  tile('Ora più intensa',h?`${ora(h[0])}–${ora((h[0]+1)%24)}`:'–',h?`${pct(quota(h[1],T))} del periodo`:'nessuna attività','#orari'),
+  tile('Contesto medio per richiesta',tok(quota(somma(S,s=>s.x),rn)),'token inviati ogni volta','#efficienza'),
+  tile('Media per giorno attivo',att?fmt(T/att):'–',`${att} ${att===1?'giorno attivo':'giorni attivi'}`),
+  tile('Token elaborati',tok(somma(R,token)),'input, cache e output'))),
+ el('div','due',card('Per progetto','Solo Claude Code',barre(raggr(tra(D.progetti,p),x=>x.p,x=>mis==='c'?x.c:x.t))),card('Per modello','Tutti gli strumenti',barre(raggr(R,x=>x.m.replace(/^claude-/,''),val)))));
+ const X=unGiorno?O:R,k=unGiorno?'h':'g';
+ box.append(dettagli('Tabella dettagliata',tabella([unGiorno?'Ora':'Giorno','Input','Output','Cache scritta','Cache letta','Token totali','Costo'],[...new Set(X.map(r=>r[k]))].sort((a,b)=>a<b?1:-1).map(v=>{const q=X.filter(r=>r[k]===v),z=c=>somma(q,x=>x[c]);
+  return[unGiorno?fascia(v):giorno(v,{day:'numeric',month:'short',year:'numeric'}),...['i','o','w','r'].map(c=>intero(z(c))),intero(somma(q,token)),usd(z('c'))]}))))},
+
+sessioni(box,p){
+ const T=sessioni(p),pp=[...new Set(T.map(s=>s.p))].sort();if(!pp.includes(progetto))progetto='';
+ const S=T.filter(s=>!progetto||s.p===progetto),tot=somma(S,s=>s.v),peso=[...S].sort((a,b)=>b.v-a.v).slice(0,3);
+ const sel=el('select','',new Option('Tutti i progetti',''),...pp.map(x=>new Option(x,x)));sel.value=progetto;sel.ariaLabel='Progetto';sel.dataset.k='prog';sel.onchange=()=>{progetto=sel.value;disegna('prog')};
+ const COL=[['v',mis==='c'?'Costo':'Token'],['quota','Quota',s=>s.v],['n','Richieste'],['mi','Tempo attivo'],['ctx','Contesto medio'],['px','Picco'],['sc','Subagenti']],get=k=>COL.find(c=>c[0]===k)[2]||(s=>s[k]);
+ const righe=[...S].sort((a,b)=>get(ordine)(b)-get(ordine)(a)),vis=tutte?righe:righe.slice(0,15);
+ const testa=['Sessione',...COL.map(([k,t])=>{const b=el('button','',t+(ordine===k?' ↓':''));b.type='button';b.dataset.k='o'+k;b.setAttribute('aria-pressed',ordine===k);b.onclick=()=>{ordine=k;disegna('o'+k)};return b})];
+ const altre=righe.length>15?el('button','lk',tutte?'Mostra solo le prime 15':`Mostra tutte (${righe.length})`):null;if(altre){altre.type='button';altre.style.marginTop='14px';altre.dataset.k='tutte';altre.onclick=()=>{tutte=!tutte;disegna('tutte')}}
+ box.append(card('Sessioni di Claude Code',S.length>3?`Le tre più pesanti fanno il ${pct(quota(somma(peso,s=>s.v),tot))} dei consumi. Clicca una colonna per ordinare.`:'Clicca una colonna per ordinare.',sel,
+  S.length?tabella(testa,vis.map(s=>{const a=chiave(new Date(s.da)),b=chiave(new Date(s.a)),g=segnali(s);
+   return[el('td','sx tit',el('b','',s.ti),el('div','sub',`${s.p} · ${giorno(a)}${a===b?'':' – '+giorno(b)}`),g.length?el('div','','⚠ '+g.join(' · ')):null),fmt(s.v),pct(quota(s.v,tot)),intero(s.n),durata(s.mi),tok(s.ctx),tok(s.px),s.sc?usd(s.sc):'–']})):el('div','sub','Nessuna sessione nel periodo'),altre),
+ card('Come leggere la tabella','',el('div','',`Contesto lungo: in media almeno ${tok(CTX)} token riletti a ogni richiesta. Conviene usare /compact o aprire una sessione nuova.`),
+  el('div','sub','Il tempo attivo esclude le pause oltre 15 minuti. Una chat duplicata conta solo i messaggi nuovi.')))},
+
+orari(box,p){
+ const O=tra(OREL,p),G=['lun','mar','mer','gio','ven','sab','dom'],gs=k=>(data(k).getDay()+6)%7,M=G.map(()=>Array(24).fill(0));for(const r of O)M[gs(r.g)][r.h]+=val(r);
+ const max=Math.max(...M.flat()),tot=somma(M.flat(),v=>v),liv=v=>Math.min(7,Math.max(1,Math.ceil(v/max*7)));
+ if(!tot){box.append(card('Quando consumi','',el('div','sub','Nessuna attività nel periodo')));return}
+ const h=el('div','heat',el('div','o'),...ORE.map(x=>el('div','o',x%3?'':ora(x))));
+ G.forEach((g,i)=>{h.append(el('div','',g));ORE.forEach(x=>{const v=M[i][x],c=el('div','c');if(v)c.style.background=`var(--h${liv(v)})`;sugg(c,()=>[el('b','',`${g} ${fascia(x)}`),v?rigaT('',mis==='c'?'Costo':'Token',fmt(v)):el('div','sub','Nessuna attività'),...(v?[rigaT('','Quota',pct(v/tot))]:[])]);h.append(c)})});
+ const leg=el('div','leg','Meno',...[1,2,3,4,5,6,7].map(i=>{const e=el('i');e.style.background=`var(--h${i})`;return e}),`Più (fino a ${fmt(max)})`);
+ const perG=raggr(O,r=>gs(r.g),val),perF=raggr(O,r=>Math.floor(r.h/6),val),F=['Notte (00–06)','Mattina (06–12)','Pomeriggio (12–18)','Sera (18–24)'],bg=[...perG].sort((a,b)=>b[1]-a[1])[0],bh=[...raggr(O,r=>r.h,val)].sort((a,b)=>b[1]-a[1])[0];
+ box.append(card('Quando consumi','Somma del periodo per giorno della settimana e ora',el('div','scroll',h),leg),
+  card('Momenti principali','',tiles(tile('Giorno più intenso',G[bg[0]],`${fmt(bg[1])} · ${pct(bg[1]/tot)}`),tile('Ora più intensa',`${ora(bh[0])}–${ora((bh[0]+1)%24)}`,`${fmt(bh[1])} · ${pct(bh[1]/tot)}`),tile('Ore con attività',intero(new Set(O.map(r=>r.g+r.h)).size),`in ${new Set(O.map(r=>r.g)).size} giorni attivi`))),
+  el('div','due',card('Per giorno della settimana','Ordinati per consumo',barre(new Map([...perG].map(([k,v])=>[G[k],v])))),card('Per fascia della giornata','Ordinate per consumo',barre(new Map([...perF].map(([k,v])=>[F[k],v]))))),
+  dettagli('Tabella per ora',tabella(['Ora',...G],ORE.map(x=>[fascia(x),...M.map(r=>r[x]?fmt(r[x]):'–')]))))},
+
+efficienza(box,p){
+ const R=tra(D.righe,p),L=tra(D.log,p),P=tra(D.pause,p),s=k=>somma(R,x=>x[k]),ing=s('i')+s('r')+s('w'),conS=R.some(r=>r.s!=null),nr=D.senzaRisparmio.filter(m=>R.some(r=>r.m===m));
+ box.append(card('Cache e token','Tutti gli strumenti',tiles(
+  tile('Risparmio grazie alla cache',conS?usd(s('s')):'n/d',conS?`senza cache: ${usd(s('c')+s('s'))}${nr.length?' · esclusi '+nr.join(', '):''}`:'prezzi non disponibili'),
+  tile('Input riletto dalla cache',tok(s('r')),pct(quota(s('r'),ing))+" dell'input"),tile('Scritti in cache',tok(s('w')),pct(quota(s('w'),ing))+" dell'input"),
+  tile('Input non in cache',tok(s('i')),'letto a prezzo pieno'),tile('Output',tok(s('o')),s('e')>0?`più ${tok(s('e'))} senza categoria`:'testo e codice generati'),tile('Token elaborati',tok(somma(R,token)),'input, cache e output'))));
+ const M=L.filter(r=>!r.b),unG=p.da===p.a,k=unG?'h':'g',slot=unG?ORE:giorni(p.da<primo?primo:p.da,p.a),g=el('div','graf'),med=quota(somma(M,r=>r.x),somma(M,r=>r.n));
+ box.append(card('Contesto medio per richiesta',`Quanti token rilegge Claude Code ogni volta. Media del periodo: ${tok(med)}. Più è basso, meno costa ogni passaggio.`,g));
+ grafico(g,{slot,corta:unG?ora:x=>giorno(x),lunga:unG?fascia:x=>giorno(x,esteso),serie:[{nome:'Contesto medio',col:'var(--bar)',v:x=>{const q=M.filter(r=>r[k]===x);return quota(somma(q,r=>r.x),somma(q,r=>r.n))}}],f:tok,asse:v=>unit(v,1),titolo:'Contesto medio per richiesta'});
+ const tc=somma(L,r=>r.c),pc=somma(P,q=>q.c),nomi=new Map(D.sessioni.map(x=>[x.id,x])),sb=somma(L.filter(r=>r.b),r=>r.c),pr=tc-sb;
+ const parti=el('div','parti'),v=[['Chat principale',pr,'var(--bar)'],['Subagenti',sb,'var(--claude)']];for(const[n,c,q]of v)if(c){const i=el('i');i.style.cssText=`flex:${c} 0 0;background:${q}`;sugg(i,()=>[rigaT(q,n,usd(c)),rigaT('','Quota',pct(c/tc))]);parti.append(i)}
+ box.append(card('Chat principale e subagenti','Costo di Claude Code nel periodo. I subagenti sono gli agenti avviati da Claude per svolgere una parte del lavoro.',tc?parti:null,el('div','nomi',...v.map(([n,c,q])=>el('span','',punto(q),`${n}: ${usd(c)} (${pct(quota(c,tc))})`)))))
+ box.append(stime('costo delle pause','Quando riprendi una chat a cache scaduta (di solito dopo un\'ora), il contesto va riscritto invece che riletto. Il costo in più è ricavato da pause e dimensione del contesto: non è un dato registrato nei log ed è già compreso nei totali.',tiles(
+  tile('Costo in più',usd(pc),pct(quota(pc,tc))+' del costo di Claude Code'),tile('Riprese dopo una pausa',intero(P.length),P.length?usd(pc/P.length)+' in media':'nessuna'),tile('Token riscritti',tok(somma(P,q=>q.t)),'che erano già in cache')),
+  P.length?tabella(['Riprese più costose','Quando','Pausa','Token riscritti','Costo in più'],[...P].sort((a,b)=>b.c-a.c).slice(0,8).map(q=>[el('td','sx tit',nomi.get(q.s).ti,el('div','sub',nomi.get(q.s).p)),`${giorno(q.g)}, ore ${q.h}`,durata(q.min),tok(q.t),usd(q.c)])):null));},
+
+budget(box){
+ const f=previsione(),campo=(k,t,s)=>{const i=el('input');i.type='number';i.min=0;i.step='any';i.id='i'+k;i.dataset.k='i'+k;i.value=imp[k]||'';i.placeholder='0';i.onchange=()=>{imp[k]=Math.max(0,parseFloat(i.value)||0);salvaImp();disegna()};const l=el('label','',t);l.htmlFor='i'+k;return el('div','',l,i,el('div','sub',s))};
+ const m=giorno(oggi,{month:'long'}),att=new Set(D.righe.filter(r=>r.g.startsWith(oggi.slice(0,7))).map(r=>r.g)).size;
+ box.append(card('Questo mese',`${m[0].toUpperCase()+m.slice(1)}, tutti gli strumenti, a prezzi API`,tiles(tile('Consumato finora',usd(f.speso),`al ${giorno(oggi,{day:'numeric',month:'long'})}`),
+   tile('Media per giorno attivo',usd(f.speso/Math.max(1,att)),`${att} ${att===1?'giorno attivo':'giorni attivi'} nel mese`),
+   tile('Valore rispetto al canone',imp.canone?n1.format(f.speso/imp.canone)+'×':'–',imp.canone?`${usd(f.speso)} di consumi con ${usd(imp.canone)} di canone`:'inserisci il canone qui sotto'))),
+  card('Impostazioni','Restano salvate in questo browser',el('div','due',campo('canone','Canone mensile totale ($)','Quanto paghi al mese per gli abbonamenti che compaiono qui'),campo('soglia','Soglia giornaliera ($)','La Home avvisa quando oggi la superi. Vuoto per disattivarla'))));
+ const g=el('div','graf'),da=[primo,piu(oggi,-29)].sort()[1],slot=giorni(da,oggi),pg=raggr(D.righe,r=>r.g,r=>r.c),sup=imp.soglia?slot.filter(x=>pg.get(x)>imp.soglia).length:0;
+ box.append(card('Costo giornaliero, ultimi 30 giorni',imp.soglia?`Soglia superata in ${sup} ${sup===1?'giorno':'giorni'} su ${slot.length}`:'Imposta una soglia per confrontarla con i tuoi giorni',g));
+ grafico(g,{slot,corta:x=>giorno(x),lunga:x=>giorno(x,esteso),serie:[{nome:'Costo',col:'var(--bar)',v:x=>pg.get(x)}],f:usd,asse:asseC,titolo:'Costo giornaliero',rif:imp.soglia?{v:imp.soglia,nome:'Soglia'}:null});
+ const pm=raggr(D.righe,r=>r.g.slice(0,7),r=>r.c);
+ box.append(card('Mese per mese','',tabella(['Mese','Giorni attivi','Consumo a prezzi API',...(imp.canone?['Canone','Valore rispetto al canone']:[])],[...pm].sort((a,b)=>a[0]<b[0]?1:-1).map(([k,v])=>[giorno(k+'-01',{month:'long',year:'numeric'})+(k===oggi.slice(0,7)?' (in corso)':''),intero(new Set(D.righe.filter(r=>r.g.startsWith(k)).map(r=>r.g)).size),usd(v),...(imp.canone?[usd(imp.canone),n1.format(v/imp.canone)+'×']:[])]))),
+  stime('previsione di fine mese','Proiezione semplice: suppone che i prossimi giorni somiglino agli ultimi. Può cambiare molto da un giorno all\'altro.',tiles(
+   tile('Fine mese, se continui così',usd(f.tot),`${usd(f.speso)} già consumati + ${f.rest} giorni`),tile('Ritmo usato',usd(f.media)+' al giorno',f.n?`media degli ultimi ${f.n} giorni, inattivi compresi`:'basato solo su oggi'))))}
+};
+// ---- disegno ----
+const avviso=t=>$('avvisi').append(el('div','avviso','⚠ '+t));
+function disegna(fuoco){
+ const pg=pagine[location.hash.slice(1)]?location.hash.slice(1):'home',p=periodo(),y=scrollY;$('tip').hidden=true;
+ $('nav').replaceChildren(...PAG.map(([k,t])=>{const a=el('a','',t);a.href='#'+k;if(k===pg)a.setAttribute('aria-current','page');return a}));
+ document.title=PAG.find(x=>x[0]===pg)[1]+' · Consumi';
+ const F=$('filtri');F.replaceChildren();F.hidden=pg==='budget';
+ if(pg!=='budget'){F.append(seg('Periodo',PER,scelto?null:per,v=>{per=v;scelto=null}));if(pg!=='efficienza')F.append(seg('Misura',MIS,mis,v=>mis=v));
+  if(scelto){const b=el('button','lk',`${giorno(scelto,esteso)}  ✕`);b.type='button';b.ariaLabel='Togli il filtro del giorno '+giorno(scelto,esteso);b.onclick=()=>{scelto=null;disegna()};F.append(b)}}
+ $('avvisi').replaceChildren();
+ if(window.ERRORE)avviso('Aggiornamento non riuscito, vedi i dati precedenti. Dettaglio: '+window.ERRORE);
+ if(Date.now()-D.creato>36e5)avviso('Dati non recenti: per aggiornarli apri «Dashboard consumi.cmd».');
+ if(D.senzaPrezzo.length)avviso('Costo sottostimato: manca il prezzo di '+D.senzaPrezzo.join(', ')+'.');
+ const co=somma(D.righe.filter(r=>r.g===oggi),r=>r.c);if(pg==='home'&&imp.soglia&&co>imp.soglia)avviso(`Oggi hai superato la soglia: ${usd(co)} su ${usd(imp.soglia)}.`);
+ const aperti=[...document.querySelectorAll('#corpo details')].map(d=>d.open),c=$('corpo'),stessa=c.dataset.pg===pg;c.dataset.pg=pg;c.style.minHeight=stessa?c.offsetHeight+'px':'';c.replaceChildren();
+ pagine[pg](c,p);if(stessa)[...c.querySelectorAll('details')].forEach((d,i)=>d.open=!!aperti[i]);c.style.minHeight='';scrollTo(0,stessa?y:0);
+ if(typeof fuoco==='string')document.querySelector(`[data-k="${CSS.escape(fuoco)}"]`)?.focus({preventScroll:true})}
+if(!D){avviso('Nessun dato: apri «Dashboard consumi.cmd» per generarli.');if(window.ERRORE)avviso(window.ERRORE)}
+else{
+ oggi=chiave(new Date(D.creato));primo=D.righe.map(r=>r.g).sort()[0]||oggi;OREL=[...D.log,...Object.values(D.altri).flatMap(x=>x.ore)];
+ $('piede').textContent=`Aggiornato il ${new Date(D.creato).toLocaleString('it-IT',{dateStyle:'long',timeStyle:'short'})}. Costi stimati ai prezzi API, non la spesa di un abbonamento. Fonte: log di questo PC, letti con ccusage e direttamente.`;
+ disegna();addEventListener('hashchange',()=>disegna());let w=innerWidth;addEventListener('resize',()=>{if(w!==innerWidth){w=innerWidth;disegna()}})}
+</script></body></html>

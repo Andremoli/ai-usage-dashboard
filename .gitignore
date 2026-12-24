@@ -1,0 +1,6 @@
+# Dati personali: consumi, nomi dei progetti e titoli delle chat
+file/dati.js
+file/stato.js
+file/impostazioni.json
+*.tmp
+*.zip
