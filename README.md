@@ -1,6 +1,6 @@
-# Usage Dashboard for Claude Code
+# AI Usage Dashboard
 
-A local Windows dashboard that shows how many tokens you use with Claude Code and what they would cost at API prices. It updates every time you open it.
+A local Windows dashboard for your AI coding tools: how many tokens you use with Claude Code and what they would cost at API prices. It also shows other tools that ccusage recognizes, such as Antigravity. It updates every time you open it.
 
 Available in English, Italian, French, Spanish, Chinese and Russian.
 
@@ -29,9 +29,9 @@ The cost of pauses and the end-of-month forecast are estimates, so they have the
 ## How to use it
 
 1. Download the project with **Code → Download ZIP** and extract the whole folder.
-2. Double-click `Usage Dashboard.cmd`.
+2. Double-click `AI Usage Dashboard.cmd`.
 
-The first run needs an internet connection to download ccusage. To update the data, open `Usage Dashboard.cmd` again: reloading the page is not enough.
+The first run needs an internet connection to download ccusage. To update the data, open `AI Usage Dashboard.cmd` again: reloading the page is not enough.
 
 ## Language
 
