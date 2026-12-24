@@ -1,53 +1,64 @@
-# Dashboard consumi
+# Usage Dashboard for Claude Code
 
-Dashboard locale per Windows che mostra quanti token usi con Claude Code e quanto costerebbero a prezzi API. Si aggiorna ogni volta che la apri.
+A local Windows dashboard that shows how many tokens you use with Claude Code and what they would cost at API prices. It updates every time you open it.
 
-![Pagina Home con dati di esempio](immagini/home.png)
+Available in English, Italian, French, Spanish, Chinese and Russian.
 
-*Le immagini usano dati inventati.*
+![Home page with sample data](images/home.png)
 
-## Cosa mostra
+*The images use made-up data.*
 
-- **Home:** totale del periodo, confronto con quello precedente, grafico giornaliero, progetti e modelli. Clicca una barra per vedere le ore di quel giorno.
-- **Sessioni:** classifica delle chat con costo, tempo attivo, contesto medio e subagenti.
-- **Orari:** mappa dei consumi per giorno della settimana e ora.
-- **Efficienza:** uso della cache, contesto medio per richiesta e subagenti.
-- **Budget:** consumo del mese, valore rispetto al canone e soglia giornaliera.
+## What it shows
 
-Il costo delle pause e la previsione di fine mese sono stime, quindi stanno in sezioni separate.
+- **Home:** period total, comparison with the previous period, daily chart, projects and models. Click a bar to see the hours of that day.
+- **Sessions:** chats ranked by cost, with active time, average context and subagents.
+- **Hours:** a map of your usage by weekday and hour.
+- **Efficiency:** cache use, average context per request and subagents.
+- **Budget:** usage this month, value compared with your subscription fee, and a daily limit.
 
-![Pagina Sessioni con dati di esempio](immagini/sessioni.png)
+The cost of pauses and the end-of-month forecast are estimates, so they have their own sections.
 
-## Requisiti
+![Sessions page with sample data](images/sessions.png)
+
+## Requirements
 
 - Windows
 - [Node.js](https://nodejs.org) LTS
-- Claude Code già usato sul PC
+- Claude Code, already used on this PC
 
-## Come si usa
+## How to use it
 
-1. Scarica il progetto con **Code → Download ZIP** ed estrai tutta la cartella.
-2. Fai doppio clic su `Dashboard consumi.cmd`.
+1. Download the project with **Code → Download ZIP** and extract the whole folder.
+2. Double-click `Usage Dashboard.cmd`.
 
-La prima volta serve internet per scaricare ccusage. Per aggiornare i dati riapri `Dashboard consumi.cmd`: ricaricare la pagina non basta.
+The first run needs an internet connection to download ccusage. To update the data, open `Usage Dashboard.cmd` again: reloading the page is not enough.
+
+## Language
+
+The dashboard opens in English. Choose another language from the menu at the top right: your browser remembers it.
+
+The texts are in `app/i18n.js`. To add a language, add it to `LANGS` and `LOCALES`, then add its translation at the end of every entry.
 
 ## Privacy
 
-I consumi restano sul tuo PC. Lo script si collega a internet solo per scaricare [ccusage](https://github.com/ryoppippi/ccusage) e i prezzi dei modelli da [LiteLLM](https://github.com/BerriAI/litellm), e disattiva la telemetria di ccusage.
+Your usage stays on your PC. The script only goes online to download [ccusage](https://github.com/ryoppippi/ccusage) and the model prices from [LiteLLM](https://github.com/BerriAI/litellm), and it turns off ccusage telemetry.
 
-`file/dati.js` contiene costi, nomi dei progetti e titoli delle chat. È escluso da Git: non condividerlo.
+`app/data.js` contains costs, project names and chat titles. Git ignores it: do not share it.
 
-## Raggruppare i progetti
+## Settings file (optional)
 
-Per riunire più cartelle sotto un solo nome, copia `file/impostazioni.esempio.json` in `file/impostazioni.json` e modificalo. A sinistra c'è il nome da mostrare, a destra il testo da cercare nel nome della cartella.
+Copy `app/settings.example.json` to `app/settings.json` and edit it:
 
-## Limiti
+- `language`: the language used until you choose one from the menu (`en`, `it`, `fr`, `es`, `zh`, `ru`).
+- `groups`: shows several folders as one project. The name to show is on the left, the text to look for in the folder name is on the right.
 
-- I costi sono stime a prezzi API, non la spesa di un abbonamento.
-- Contano solo i log ancora presenti sul PC. Claude Code di norma elimina quelli più vecchi di 30 giorni.
-- Le chat nel browser non sono incluse.
-- Altri strumenti compaiono se ccusage li riconosce. Finora è stato provato solo Antigravity.
+## Limits
 
-## Licenza
+- Costs are estimates at API prices, not what a subscription costs you.
+- Only the logs still on the PC are counted. By default, Claude Code deletes logs older than 30 days.
+- Chats in the browser are not included.
+- Other tools appear if ccusage recognizes them. Only Antigravity has been tested so far.
 
-[MIT](LICENSE). I dati giornalieri e i costi arrivano da ccusage, un progetto indipendente. Questo progetto non è affiliato ad Anthropic.
+## License
+
+[MIT](LICENSE). Daily data and costs come from ccusage, an independent project. This project is not affiliated with Anthropic.

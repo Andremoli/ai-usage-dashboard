@@ -1,6 +1,8 @@
-# Dati personali: consumi, nomi dei progetti e titoli delle chat
-file/dati.js
-file/stato.js
-file/impostazioni.json
+# Personal data: usage, project names and chat titles
+app/data.js
+app/status.js
+app/settings.json
+# Same files from earlier versions
+file/
 *.tmp
 *.zip
