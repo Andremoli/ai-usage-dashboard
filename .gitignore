@@ -2,6 +2,8 @@
 app/data.js
 app/status.js
 app/settings.json
+# Last downloaded model prices
+app/prices.json
 # Same files from earlier versions
 file/
 *.tmp

@@ -15,5 +15,5 @@ if not exist "%~dp0app\update.mjs" (
   exit /b 1
 )
 echo Updating AI usage, this takes a few seconds...
-"%NODE%" "%~dp0app\update.mjs"
+"%NODE%" "%~dp0app\update.mjs" --register
 start "" "%~dp0app\dashboard.html"

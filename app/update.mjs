@@ -22,6 +22,20 @@ const save = (name, text) => {
   writeFileSync(f + '.tmp', text, 'utf8');
   renameSync(f + '.tmp', f);
 };
+const saveStatus = error => save('status.js', `window.UPDATE_ERROR = ${JSON.stringify(error)};\nwindow.UPDATE_TIME = ${Date.now()};\n`);
+
+// Lets the "Update" button of the page start this script without a window, for the current Windows user only.
+// The command is fixed: nothing from the link reaches it.
+// Undo: reg delete HKCU\Software\Classes\ai-usage-dashboard /f
+async function register() {
+  const key = 'HKCU\\Software\\Classes\\ai-usage-dashboard';
+  const reg = (...a) => promisify(execFile)('reg.exe', ['add', ...a, '/f'], { windowsHide: true });
+  await reg(key, '/ve', '/d', 'URL:AI Usage Dashboard');
+  await reg(key, '/v', 'URL Protocol', '/d', '');
+  await reg(key + '\\shell\\open\\command', '/ve', '/d', `conhost.exe --headless "${process.execPath}" "${fileURLToPath(import.meta.url)}"`);
+}
+if (process.argv.includes('--register')) await register().catch(e => console.error('The Update button will not work:', e.message));
+
 async function ccusage(...args) {
   const { stdout } = await promisify(execFile)(process.execPath, [npx, '--yes', CCUSAGE, ...args, '--json'],
     { env, windowsHide: true, maxBuffer: 256 * 1024 * 1024, timeout: 120000 });
@@ -30,8 +44,19 @@ async function ccusage(...args) {
 async function fetchPrices() {
   try {
     const r = await fetch(PRICES, { signal: AbortSignal.timeout(8000) });
-    return r.ok ? await r.json() : {};
-  } catch { return {}; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const prices = {};
+    for (const [model, v] of Object.entries(await r.json())) {
+      const costs = Object.entries(v).filter(([k]) => /^((in|out)put_cost_per_token|cache_(read|creation)_input_token_cost)/.test(k) && !/priority|flex|batch/.test(k));
+      if (costs.length) prices[model] = Object.fromEntries(costs);
+    }
+    save('prices.json', JSON.stringify(prices));
+    return prices;
+  } catch (e) {
+    // use the last downloaded prices: without any, costs would silently be zero
+    try { return JSON.parse(readFileSync(path.join(here, 'prices.json'), 'utf8')); }
+    catch { throw new Error('model prices not available: ' + e.message); }
+  }
 }
 const dayOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
@@ -218,10 +243,10 @@ try {
     used: u.session.map(s => ({ a: s.agent, u: s.metadata?.lastActivity ?? null })),
     unpriced: u.totals.unpricedModels ?? [], noSavings: [...noSavings],
   }) + ';\n');
-  save('status.js', 'window.UPDATE_ERROR = null;\n');
+  saveStatus(null);
 } catch (e) {
   // the previous data stays in place and the page shows a warning
-  save('status.js', 'window.UPDATE_ERROR = ' + JSON.stringify(String(e.stderr || e.message || e).slice(0, 400)) + ';\n');
+  saveStatus(String(e.stderr || e.message || e).slice(0, 400));
   console.error('Update failed:', e.message);
   process.exitCode = 1;
 }
