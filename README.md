@@ -1,8 +1,13 @@
 # AI Usage Dashboard
 
-A local Windows dashboard for your AI coding tools: how many tokens you use with Claude Code and what they would cost at API prices. It also shows other tools that ccusage recognizes, such as Antigravity. It updates when you open it, or with the **Update** button on the page.
+See how much you use your AI coding tools, what that usage would cost at API prices, and how it compares with what you pay. Everything runs on your Windows PC: no account to connect, no server.
 
-Available in English, Italian, French, Spanish, Chinese and Russian.
+- **Usage and costs** of Claude Code, Antigravity, Codex, Gemini CLI and the other tools that ccusage recognizes, by day, hour and model.
+- **Claude Code in detail:** projects, sessions, context, cache and subagents.
+- **Plans and payments** in 30 currencies, with renewal dates and links to the official pages with your limits.
+- **Your way:** light or dark theme, custom colors and six languages (English, Italian, French, Spanish, Chinese and Russian).
+
+Press **Update** on the page whenever you want fresh data.
 
 ![Home page with sample data](images/home.png)
 
@@ -47,7 +52,7 @@ The palette button at the top opens **Appearance**: choose the light or dark the
 
 ## Privacy
 
-Your usage stays on your PC. The script only goes online to download [ccusage](https://github.com/ryoppippi/ccusage) the model prices from [LiteLLM](https://github.com/BerriAI/litellm) and the exchange rates of the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), and it turns off ccusage telemetry.
+Your usage stays on your PC. The script only goes online to download [ccusage](https://github.com/ryoppippi/ccusage), the model prices from [LiteLLM](https://github.com/BerriAI/litellm) and the exchange rates of the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), and it turns off ccusage telemetry.
 
 `app/data.js` contains costs, project names and chat titles. Git ignores it: do not share it.
 
