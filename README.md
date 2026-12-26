@@ -41,6 +41,10 @@ The dashboard opens in English. Choose another language from the menu at the top
 
 The texts are in `app/i18n.js`. To add a language, add it to `LANGS` and `LOCALES`, then add its translation at the end of every entry.
 
+## Colors
+
+The palette button at the top opens **Appearance**: choose the light or dark theme, the background, and the color of the bars and of each tool. Text adapts to the background, and a warning appears if a color is hard to see or too similar to another. Your browser remembers it.
+
 ## Privacy
 
 Your usage stays on your PC. The script only goes online to download [ccusage](https://github.com/ryoppippi/ccusage) the model prices from [LiteLLM](https://github.com/BerriAI/litellm) and the exchange rates of the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), and it turns off ccusage telemetry.
