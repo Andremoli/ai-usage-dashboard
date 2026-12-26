@@ -14,7 +14,7 @@ Available in English, Italian, French, Spanish, Chinese and Russian.
 - **Sessions:** chats ranked by cost, with active time, average context and subagents.
 - **Hours:** a map of your usage by weekday and hour.
 - **Efficiency:** cache use, average context per request and subagents.
-- **Budget:** usage this month, your plans (price in your currency, renewal date and a link to the official page with your limits), value compared with what you pay, and a daily limit. You type in the plans yourself: the dashboard does not sign in to any account.
+- **Budget:** usage this month, your plans (price in your currency, renewal date and a link to the official page with your limits), other AI payments (monthly, yearly or one-off), value compared with what you pay, and a daily limit. You type in plans and payments yourself: the dashboard does not sign in to any account.
 
 The cost of pauses and the end-of-month forecast are estimates, so they have their own sections.
 
@@ -59,7 +59,7 @@ Copy `app/settings.example.json` to `app/settings.json` and edit it:
 - Costs are estimates at API prices, not what a subscription costs you.
 - Only the logs still on the PC are counted. By default, Claude Code deletes logs older than 30 days.
 - Chats in the browser are not included.
-- Other tools appear if ccusage recognizes them. Only Antigravity has been tested so far.
+- Other tools appear if ccusage recognizes them. Antigravity has been tested with real usage, Gemini CLI only with a sample log. Claude Code, Codex, Antigravity and Gemini CLI have their own name and color; the rest are grouped as "Other tools".
 
 ## License
 
