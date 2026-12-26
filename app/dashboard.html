@@ -47,6 +47,10 @@ th,td{text-align:right;padding:8px;border-top:1px solid var(--grid);white-space:
 .parts{display:flex;gap:2px;height:28px;margin:4px 0 10px}.parts i{border-radius:4px;min-width:3px}
 .names{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px}.names span{display:flex;gap:7px;align-items:center}
 label{display:block;font-weight:600;margin-bottom:6px}input,select{font:inherit;color:inherit;background:var(--page);border:1px solid var(--base);border-radius:8px;height:36px;padding:0 12px}input{width:130px}input+.sub{margin-top:6px}
+.plan{display:grid;grid-template-columns:90px repeat(3,minmax(0,1fr)) auto;gap:12px 16px;align-items:start;padding:12px 0}.plan+.plan{border-top:1px solid var(--grid)}.plan input{width:100%}.plan label{font-weight:400}.both{display:flex}.both input{border-radius:8px 0 0 8px;min-width:0}.both select{border-radius:0 8px 8px 0;margin-left:-1px;flex:none;width:82px;padding-right:26px}:is(.both input,.both select):focus{z-index:1;position:relative}
+.plan>b,.out{line-height:36px}.plan:has(+.plan):not(.plan+.plan)>:is(b,.out){margin-top:25px}.plan+.plan label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.out{color:inherit;text-underline-offset:3px;text-decoration-color:var(--base);white-space:nowrap}.out:hover{text-decoration-color:currentColor}
+.sums{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline;border-top:1px solid var(--grid);padding-top:14px}
 select{appearance:none;cursor:pointer;padding-right:32px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 11px center var(--page)}
 #lang{padding-left:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='1.4'%3E%3Ccircle cx='8' cy='8' r='6.3'/%3E%3Cellipse cx='8' cy='8' rx='2.7' ry='6.3'/%3E%3Cpath d='M1.7 8h12.6'/%3E%3C/svg%3E") no-repeat 10px center,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 11px center var(--page)}
 #update{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 11px;background:var(--page);border:1px solid var(--base);border-radius:8px}
@@ -55,6 +59,7 @@ select{appearance:none;cursor:pointer;padding-right:32px;background:url("data:im
 @keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#update svg{animation:none!important}}
 footer{color:var(--ink2);font-size:13px}
 @media(max-width:800px){.top,.two{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:0 11px}}
+@media(max-width:800px){.plan{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.plan>b,.plan .out{margin-top:0!important}.plan .out{order:-1;text-align:right}.plan>b{order:-2}.plan>div:nth-child(2){grid-column:1/-1}.plan+.plan label{position:static;width:auto;height:auto;clip-path:none}}
 @media(max-width:960px){.head{grid-template-columns:minmax(0,1fr) auto}.head>*{min-height:48px}h1{line-height:48px}nav{order:1;grid-column:1/-1}nav a{line-height:44px}}
 @media(max-width:560px){#when{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.head{column-gap:12px}nav{gap:20px}}
 @media(max-width:420px){#lang{width:36px;padding:0;color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='1.4'%3E%3Ccircle cx='8' cy='8' r='6.3'/%3E%3Cellipse cx='8' cy='8' rx='2.7' ry='6.3'/%3E%3Cpath d='M1.7 8h12.6'/%3E%3C/svg%3E") no-repeat center var(--page)}#lang option{color:var(--ink)}}
@@ -72,6 +77,7 @@ const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.classN
 let prefs={limit:0,fee:0,lang:null};
 try{const old=JSON.parse(localStorage.getItem('dashboard-consumi')||'{}'); // key used by earlier versions
  prefs={...prefs,limit:old.soglia||0,fee:old.canone||0,...JSON.parse(localStorage.getItem('usage-dashboard')||'{}')}}catch{}
+if(!prefs.plans)prefs.plans=prefs.fee?{claude:{price:prefs.fee}}:{}; // earlier versions had a single fee
 const savePrefs=()=>{try{localStorage.setItem('usage-dashboard',JSON.stringify(prefs))}catch{}};
 // ---- language ----
 let lang,loc,li,plural;
@@ -109,6 +115,19 @@ function range(){
  const from=add(today,1-per),h=new Date(D.created).getHours();
  return per==='1'?{from,to:today,pf:add(today,-1),pt:add(today,-1),name:t('refYesterday',{t:`${hh(h)}:59`}),until:h}
   :{from,to:today,pf:add(from,-per),pt:add(from,-1),name:t('refPrev',{n:per})}}
+// subscriptions: "f" is the tool in the data covered by the plan, "url" the official page with the limits
+const PLANS=[{k:'claude',name:'Claude',f:'claude',url:'https://claude.ai/settings/usage'},{k:'chatgpt',name:'ChatGPT',f:'codex',url:'https://chatgpt.com/'},{k:'gemini',name:'Gemini',f:'antigravity',url:'https://gemini.google.com/usage'}];
+// prices keep their own currency, "cur"; without one they are dollars (or, if still empty, the last currency chosen)
+const curOf=v=>v.cur||(v.price?'USD':prefs.cur||'USD'),money=(v,c)=>c==='USD'?usd(v):num(v,{style:'currency',currency:c,useGrouping:'always'});
+const toUsd=v=>{const c=curOf(v),r=D.rates?.eur;return!v.price?0:c==='USD'?v.price:r?.[c]?v.price/r[c]*r.USD:null}; // null: no exchange rate
+const currencies=()=>{const top=['EUR','USD','GBP','CHF','CNY'];return[...new Set([...top,...Object.keys(D.rates?.eur||{}).sort(),...PLANS.map(x=>curOf(plan(x.k)))])]};
+const plan=k=>prefs.plans[k]||{},inUse=x=>D.rows.some(r=>fam(r.a)===x.f);
+const fee=()=>sum(PLANS.filter(inUse),x=>toUsd(plan(x.k))); // in dollars; browser-only plans have no usage to compare with
+function renewal(k){ // after the date, the same day of the following months
+ if(!/^\d{4}-\d\d-\d\d$/.test(k||''))return'';
+ const now=key(new Date()),[y,m,d]=k.split('-').map(Number);let n=k;
+ if(n<now){const[a,b]=now.split('-').map(Number);for(let i=0;n<now;i++)n=key(new Date(a,b-1+i,Math.min(d,new Date(a,b+i,0).getDate()),12))}
+ const left=Math.round((date(n)-date(now))/864e5);return left?t('renewsIn',{d:day(n),n:tn('nDays',left)}):t('renewsToday')}
 const within=(a,p)=>a.filter(x=>x.d>=p.from&&x.d<=p.to);
 // ---- shared pieces ----
 function hint(e,make){const show=()=>{const b=$('tip');b.replaceChildren(...make());b.hidden=false;const r=e.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
@@ -225,15 +244,32 @@ efficiency(box,p){
   P.length?table(['topResumes','whenCol','pause','rewritten','extraCost'].map(x=>t(x)),[...P].sort((a,b)=>b.c-a.c).slice(0,8).map(q=>[el('td','left name',by.get(q.s).title||t('untitled'),el('div','sub',proj(by.get(q.s).p))),`${day(q.d)}, ${hh(q.h)}:00`,duration(q.min),tok(q.t),usd(q.c)])):null))},
 
 budget(box){
- const f=forecast(),act=activeDays(monthRows()),times=v=>dec(v/prefs.fee)+'×';
- const field=(k,h,s)=>{const i=el('input');i.type='number';i.min=0;i.step='any';i.id='f-'+k;i.value=prefs[k]||'';i.placeholder='0';i.onchange=()=>{prefs[k]=Math.max(0,parseFloat(i.value)||0);savePrefs();draw()};const l=el('label','',t(h));l.htmlFor=i.id;return el('div','',l,i,el('div','sub',t(s)))};
- box.append(card(t('monthTitle'),t('monthSub',{m:cap(day(today,MY))}),tiles(tile(t('soFar'),usd(f.used),day(today,LONG)),tile(t('perActive'),usd(f.used/Math.max(1,act)),tn('nActive',act)),
-   tile(t('value'),prefs.fee?times(f.used):'–',prefs.fee?t('valueSub',{a:usd(f.used),b:usd(prefs.fee)}):t('enterFee')))),
-  card(t('settings'),t('settingsSub'),el('div','two',field('fee','fee','feeSub'),field('limit','limitField','limitSub'))));
+ const f=forecast(),act=activeDays(monthRows()),times=v=>dec(v/fee())+'×';
+ const input=(id,type,value,set)=>{const i=el('input');i.type=type;i.id=id;i.value=value||'';if(type==='number'){i.min=0;i.step='any';i.placeholder='0'}i.onchange=()=>{set(type==='number'?Math.max(0,parseFloat(i.value)||0):i.value.trim());savePrefs()};return i};
+ const field=(i,label,cls)=>{const l=el('label',cls||'',label);l.htmlFor=i.id;const d=el('div','',l,i);d.input=i;return d};
+ const month=()=>card(t('monthTitle'),t('monthSub',{m:cap(day(today,MY))}),tiles(tile(t('soFar'),usd(f.used),day(today,LONG)),tile(t('perActive'),usd(f.used/Math.max(1,act)),tn('nActive',act)),
+   tile(t('value'),fee()?times(f.used):'–',fee()?t('valueSub',{a:usd(f.used),b:usd(fee())}):t('enterFee'))));
+ // ---- plans: typed by the user, only the amounts that depend on them are redrawn ----
+ const sums=()=>{const P=PLANS.filter(x=>plan(x.k).price),V=P.map(x=>plan(x.k)),C=[...new Set(V.map(curOf))],same=C.length===1,lost=V.some(v=>toUsd(v)===null),paid=sum(V,toUsd);
+  const here=P.filter(x=>inUse(x)&&toUsd(plan(x.k))!==null).map(x=>x.name),foreign=C.some(c=>c!=='USD');
+  const total=same?money(sum(V,v=>v.price),C[0])+(foreign&&!lost?' ≈ '+usd(paid):''):lost?'–':(foreign?'≈ ':'')+usd(paid);
+  return el('div','sums',el('span','',t('totalMonth')+' ',el('b','',total)),P.length&&!lost?el('span','sub',here.length?t('comparedWith',{n:here.join(', ')}):t('notCompared')):null,foreign?el('span','sub',lost?'⚠ '+t('noRate',{c:C.filter(c=>c!=='USD'&&!D.rates?.eur[c]).join(', ')}):t('rateOf',{d:day(D.rates.date)})):null)};
+ let A=month(),B,C=sums();
+ const refresh=()=>{const a=month(),b=byMonth(),c=sums();A.replaceWith(a);B.replaceWith(b);C.replaceWith(c);A=a;B=b;C=c};
+ const rows=PLANS.map(x=>{const v=plan(x.k),set=k=>y=>{prefs.plans={...prefs.plans,[x.k]:{...plan(x.k),[k]:y}}},left=el('div','sub'),id='p-'+x.k+'-';
+  const when=()=>left.textContent=renewal(plan(x.k).date),cur=el('select');cur.id=id+'cur';cur.append(...currencies().map(c=>new Option(c,c)));cur.value=curOf(v);cur.ariaLabel=t('currency')+': '+x.name;
+  cur.onchange=()=>{set('cur')(cur.value);prefs.cur=cur.value;savePrefs();for(const y of PLANS)$('p-'+y.k+'-cur').value=curOf(plan(y.k));refresh()};
+  const price=field(input(id+'price','number',v.price,y=>{set('cur')(cur.value);set('price')(y);refresh()}),t('pricePerMonth'),'sub'),both=el('div','both');price.lastChild.replaceWith(both);both.append(price.input,cur);
+  const date=input(id+'date','date',v.date,y=>{set('date')(y);when()}),name=input(id+'name','text',v.name,set('name'));name.maxLength=40;when();
+  const a=el('a','out',t('seeLimits')+' ↗');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.ariaLabel=t('seeLimits')+': '+x.name;
+  const r=el('div','plan',el('b','',x.name),field(name,t('plan'),'sub'),price,field(date,t('renewal'),'sub'),a);r.role='group';r.ariaLabel=x.name;r.children[3].append(left);return r});
+ box.append(A,card(t('myPlans'),t('myPlansSub'),...rows,C),
+  card(t('settings'),t('settingsSub'),field(input('f-limit','number',prefs.limit,y=>{prefs.limit=y;setTimeout(draw)}),t('limitField')),el('div','sub',t('limitSub'))));
  const g=el('div','chart'),d30=byDay(add(today,-29),today),per=group(D.rows,r=>r.d,r=>r.c),over=prefs.limit?d30.slots.filter(x=>per.get(x)>prefs.limit).length:0;
  box.append(card(t('last30'),prefs.limit?t('overDays',{a:over,b:d30.slots.length}):t('setLimit'),g));
  chart(g,{...d30,series:[{name:t('cost'),col:'var(--bar)',v:x=>per.get(x)}],f:usd,axis:axisUsd,label:t('last30'),ref:prefs.limit?{v:prefs.limit,name:t('limit')}:null});
- box.append(card(t('byMonth'),'',table([...['month','activeDays','atApi'],...(prefs.fee?['feeCol','value']:[])].map(x=>t(x)),[...group(D.rows,r=>r.d.slice(0,7),r=>r.c)].sort((a,b)=>a[0]<b[0]?1:-1).map(([k,v])=>[cap(day(k+'-01',MY))+(k===today.slice(0,7)?` (${t('current')})`:''),int(activeDays(D.rows.filter(r=>r.d.startsWith(k)))),usd(v),...(prefs.fee?[usd(prefs.fee),times(v)]:[])]))),
+ const byMonth=()=>card(t('byMonth'),'',table([...['month','activeDays','atApi'],...(fee()?['feeCol','value']:[])].map(x=>t(x)),[...group(D.rows,r=>r.d.slice(0,7),r=>r.c)].sort((a,b)=>a[0]<b[0]?1:-1).map(([k,v])=>[cap(day(k+'-01',MY))+(k===today.slice(0,7)?` (${t('current')})`:''),int(activeDays(D.rows.filter(r=>r.d.startsWith(k)))),usd(v),...(fee()?[usd(fee()),times(v)]:[])])));
+ B=byMonth();box.append(B,
   estimate(t('forecast'),t('forecastSub'),tiles(tile(t('forecastTile'),usd(f.total),t('forecastFrom',{v:usd(f.used),d:tn('nDays',f.left)})),tile(t('pace'),usd(f.pace),f.n?t('paceFrom',{d:tn('nDays',f.n)}):t('paceToday')))))}
 };
 // ---- drawing ----

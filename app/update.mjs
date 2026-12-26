@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const CCUSAGE = 'ccusage@20.1.4'; // change this to use a newer version
 const PRICES = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
+const RATES = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'; // European Central Bank
 const NOW = new Date();
 const HOUR = 3600e3, MIN = 60e3;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -57,6 +58,16 @@ async function fetchPrices() {
     try { return JSON.parse(readFileSync(path.join(here, 'prices.json'), 'utf8')); }
     catch { throw new Error('model prices not available: ' + e.message); }
   }
+}
+// exchange rates for the plan prices, as units for 1 euro; null if they cannot be read
+async function fetchRates() {
+  try {
+    const text = await (await fetch(RATES, { signal: AbortSignal.timeout(8000) })).text();
+    const eur = { EUR: 1 };
+    for (const [, c, v] of text.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) if (+v > 0) eur[c] = +v;
+    const date = /time=['"](\d{4}-\d\d-\d\d)['"]/.exec(text)?.[1];
+    return eur.USD && date ? { date, eur } : null;
+  } catch { return null; }
 }
 const dayOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
@@ -193,11 +204,12 @@ try {
     ccusage('--sections', 'daily,session', '--by-agent'),
     ccusage('claude', 'daily', '--instances').catch(() => null),
     fetchPrices(),
+    fetchRates(),
   ]);
   running.catch(() => { });
   await new Promise(r => setImmediate(r)); // let ccusage start while the logs are read
   const raw = readLogs();
-  const [u, byProject, prices] = await running;
+  const [u, byProject, prices, rates] = await running;
 
   const rows = [], noSavings = new Set(), totals = {};
   for (const g of u.daily) for (const a of g.agents ?? [g]) {
@@ -229,17 +241,18 @@ try {
 
   // hours of the other tools are recalculated only when their usage changes
   let old = {};
-  try { old = JSON.parse(readFileSync(path.join(here, 'data.js'), 'utf8').replace(/^window\.DATA = |;\s*$/g, '')).others ?? {}; } catch { }
+  try { old = JSON.parse(readFileSync(path.join(here, 'data.js'), 'utf8').replace(/^window\.DATA = |;\s*$/g, '')); } catch { }
   const others = {};
   for (const [a, tokens] of Object.entries(totals)) {
     if (a === 'claude') continue;
-    if (old[a]?.tokens === tokens) others[a] = old[a];
+    if (old.others?.[a]?.tokens === tokens) others[a] = old.others[a];
     // if a tool cannot be read, the page shows how much is missing
     else try { others[a] = { tokens, hours: await hoursOf(a) }; } catch { }
   }
 
   save('data.js', 'window.DATA = ' + JSON.stringify({
     created: NOW.getTime(), language: settings.language ?? null, rows, projects: [...projects.values()], ...analyze(raw, prices), others,
+    rates: rates ?? old.rates ?? null, // offline: the last ones
     used: u.session.map(s => ({ a: s.agent, u: s.metadata?.lastActivity ?? null })),
     unpriced: u.totals.unpricedModels ?? [], noSavings: [...noSavings],
   }) + ';\n');

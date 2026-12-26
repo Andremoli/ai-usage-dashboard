@@ -14,7 +14,7 @@ Available in English, Italian, French, Spanish, Chinese and Russian.
 - **Sessions:** chats ranked by cost, with active time, average context and subagents.
 - **Hours:** a map of your usage by weekday and hour.
 - **Efficiency:** cache use, average context per request and subagents.
-- **Budget:** usage this month, value compared with your subscription fee, and a daily limit.
+- **Budget:** usage this month, your plans (price in your currency, renewal date and a link to the official page with your limits), value compared with what you pay, and a daily limit. You type in the plans yourself: the dashboard does not sign in to any account.
 
 The cost of pauses and the end-of-month forecast are estimates, so they have their own sections.
 
@@ -43,7 +43,7 @@ The texts are in `app/i18n.js`. To add a language, add it to `LANGS` and `LOCALE
 
 ## Privacy
 
-Your usage stays on your PC. The script only goes online to download [ccusage](https://github.com/ryoppippi/ccusage) and the model prices from [LiteLLM](https://github.com/BerriAI/litellm), and it turns off ccusage telemetry.
+Your usage stays on your PC. The script only goes online to download [ccusage](https://github.com/ryoppippi/ccusage) the model prices from [LiteLLM](https://github.com/BerriAI/litellm) and the exchange rates of the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), and it turns off ccusage telemetry.
 
 `app/data.js` contains costs, project names and chat titles. Git ignores it: do not share it.
 
