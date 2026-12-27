@@ -1,5 +1,6 @@
 # Personal data: usage, project names and chat titles
 app/data.js
+app/history*
 app/status.js
 app/settings.json
 # Last downloaded model prices

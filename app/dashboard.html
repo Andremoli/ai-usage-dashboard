@@ -44,7 +44,8 @@ th,td{text-align:right;padding:8px;border-top:1px solid var(--grid);white-space:
 .leg{display:flex;gap:4px;align-items:center;margin-top:12px;font-size:12px;color:var(--ink2);flex-wrap:wrap}.leg i{width:22px;height:12px;border-radius:3px}
 .parts{display:flex;gap:2px;height:28px;margin:4px 0 10px}.parts i{border-radius:4px;min-width:3px}
 .names{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px}.names span{display:flex;gap:7px;align-items:center}
-label{display:block;font-weight:600;margin-bottom:6px}input,select{font:inherit;color:inherit;background:var(--page);border:1px solid var(--base);border-radius:8px;height:36px;padding:0 12px}input{width:130px}input+.sub{margin-top:6px}
+label{display:block;font-weight:600;margin-bottom:6px}input,select{font:inherit;color:inherit;background:var(--page);border:1px solid var(--base);border-radius:8px;height:36px;padding:0 12px}input{width:130px}input+.sub{margin-top:6px}input[type=checkbox]{width:16px;height:16px;margin:0;padding:0;accent-color:var(--bar);cursor:pointer}.check{display:flex;gap:10px;align-items:center;margin:20px 0 4px;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.btns .btn{margin:0}details .btn{margin:14px 0 0}td.name a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--base)}td.name a:hover{text-decoration-color:currentColor}.back{display:inline-block;margin-bottom:14px}.names+.chart,.sub+.sub{margin-top:6px}
 .plan{display:grid;grid-template-columns:90px repeat(3,minmax(0,1fr)) auto;gap:12px 16px;align-items:start;padding:12px 0}.plan+.plan{border-top:1px solid var(--grid)}.plan input{width:100%}.plan label{font-weight:400}.both{display:flex}.both input{border-radius:8px 0 0 8px;min-width:0}.both select{border-radius:0 8px 8px 0;margin-left:-1px;flex:none;width:82px;padding-right:26px}:is(.both input,.both select):focus{z-index:1;position:relative}
 .plan>b,.out{line-height:36px}.plan:not(.plan+.plan)>:is(b,.out){margin-top:25px}.plan+.plan label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .out{color:inherit;text-underline-offset:3px;text-decoration-color:var(--base);white-space:nowrap}.out:hover{text-decoration-color:currentColor}
@@ -86,11 +87,17 @@ let prefs={limit:0,fee:0,lang:null};
 try{const old=JSON.parse(localStorage.getItem('dashboard-consumi')||'{}'); // key used by earlier versions
  prefs={...prefs,limit:old.soglia||0,fee:old.canone||0,...JSON.parse(localStorage.getItem('usage-dashboard')||'{}')}}catch{}
 if(!prefs.plans)prefs.plans=prefs.fee?{claude:{price:prefs.fee}}:{}; // earlier versions had a single fee
-if(!Array.isArray(prefs.extra))prefs.extra=[];
+function checked(p){ // keeps only what the page knows, in the expected form: a file can contain anything
+ const amount=v=>Number.isFinite(+v)&&+v>0?+v:0,text=v=>typeof v==='string'?v.slice(0,40):'',cur=v=>/^[A-Z]{3}$/.test(v)?v:undefined,date=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',obj=v=>v&&typeof v==='object'?v:{};
+ const entries=(o,f)=>Object.fromEntries(Object.entries(obj(o)).flatMap(([k,v])=>{const x=f(k,v);return x===null?[]:[[k,x]]}));
+ return{limit:amount(p.limit),lang:LANGS.some(x=>x[0]===p.lang)?p.lang:null,theme:['light','dark'].includes(p.theme)?p.theme:undefined,cur:cur(p.cur),auto:p.auto===true,
+  colors:entries(p.colors,(k,v)=>['page','bar','claude','codex','antigravity','gemini','other'].includes(k)&&/^#[0-9a-f]{6}$/i.test(v)?v:null),
+  plans:entries(p.plans,(k,v)=>['claude','chatgpt','gemini'].includes(k)?{price:amount(obj(v).price),cur:cur(obj(v).cur),date:date(obj(v).date),name:text(obj(v).name)}:null),
+  extra:(Array.isArray(p.extra)?p.extra:[]).filter(x=>x&&typeof x==='object').map((x,i)=>({id:/^[a-z0-9]{1,20}$/.test(x.id)?x.id:'x'+i,name:text(x.name),price:amount(x.price),cur:cur(x.cur),every:['month','year','once'].includes(x.every)?x.every:'month',date:date(x.date)})),
+  paid:entries(p.paid,(k,v)=>/^\d{4}-\d\d$/.test(k)?{p:amount(obj(v).p),o:amount(obj(v).o)}:null)}} // paid: plans and other payments of the past months, in dollars
+prefs=checked(prefs);
 const savePrefs=()=>{try{localStorage.setItem('usage-dashboard',JSON.stringify(prefs))}catch{}};
 // ---- appearance: theme and colors chosen by the user, on top of the defaults in the CSS ----
-if(!prefs.colors||typeof prefs.colors!=='object')prefs.colors={};
-for(const k in prefs.colors)if(!/^#[0-9a-f]{6}$/i.test(prefs.colors[k]))delete prefs.colors[k];
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),hex=a=>'#'+a.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,p)=>{const x=rgb(a),y=rgb(b);return hex(x.map((v,i)=>v+(y[i]-v)*p))}; // p: how much of b
 const lin=c=>rgb(c).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);
@@ -128,7 +135,8 @@ function openLook(){
 let lang,loc,li,plural;
 function setLang(l){li=Math.max(0,LANGS.findIndex(x=>x[0]===l));lang=LANGS[li][0];loc=LOCALES[lang];plural=new Intl.PluralRules(loc);nfCache.clear();document.documentElement.lang=loc}
 const nfCache=new Map();
-const t=(k,v={})=>TEXTS[k][li].replace(/\{(\w+)\}/g,(_,x)=>v[x]);
+const WIN=/Win/.test(navigator.platform),MAC=/Mac/.test(navigator.platform);
+const t=(k,v={})=>{const x=TEXTS[k][li].replace(/\{(\w+)\}/g,(_,x)=>v[x]);return WIN?x:x.replace('Dashboard.cmd','Dashboard.command')};
 const tn=(k,n)=>{const f=TEXTS[k][li].split('|'),c=plural.select(n);return f[f.length===3?(c==='one'?0:c==='few'?1:2):c==='one'?0:f.length-1].replace('{n}',int(n))};
 // ---- formats ----
 const num=(v,o)=>{const k=JSON.stringify(o);if(!nfCache.has(k))nfCache.set(k,new Intl.NumberFormat(loc,o));return nfCache.get(k).format(v)};
@@ -195,6 +203,15 @@ function bars(m,f=fmt){const r=[...m].sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0),m
 function table(heads,rows){const e=el('table'),h=e.createTHead().insertRow(),b=e.createTBody();heads.forEach((x,i)=>{const c=el('th',i?'':'left',x);c.scope='col';h.append(c)});
  for(const r of rows){const q=b.insertRow();r.forEach((x,i)=>q.append(x instanceof HTMLTableCellElement?x:el('td',i?'':'left',x)))}return el('div','scroll',e)}
 const fold=(h,...f)=>el('details','card',el('summary','',h),...f);
+const button=(text,run,cls='btn')=>{const b=el('button',cls,text);b.type='button';b.onclick=run;return b};
+function download(name,type,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
+// Excel expects the separators of the language: ";" where the decimal sign is a comma
+function csv(name,heads,rows){
+ const comma=num(.5,{minimumFractionDigits:1}).includes(','),sep=comma?';':',';
+ const cell=v=>{if(typeof v==='number'){const x=String(+v.toFixed(6));return comma?x.replace('.',','):x}
+  const x=/^[=+\-@\t\r]/.test(v)?"'"+v:String(v);return/[",;\n\r]/.test(x)?'"'+x.replaceAll('"','""')+'"':x}; // the apostrophe stops a title from being read as a formula
+ download(name+'.csv','text/csv;charset=utf-8','\ufeff'+[heads,...rows].map(r=>r.map(cell).join(sep)).join('\r\n')+'\r\n')}
+const stamp=ms=>{const d=new Date(ms);return key(d)+' '+hh(d.getHours())+':'+String(d.getMinutes()).padStart(2,'0')},clock=ms=>new Date(ms).toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});
 // estimates are kept apart from measured data and stay closed until needed
 const estimate=(h,s,...f)=>{const d=fold(`${t('estimates')} · ${h}`,el('div','sub',s),...f);d.classList.add('est');return d};
 // stacked columns: slots = labels, series = [{name,col,v:slot=>number}]
@@ -223,6 +240,18 @@ function perSession(p){
  for(const r of within(D.log,p)){const s=m.get(r.s);s.c+=r.c;s.t+=tokens(r);if(r.b)s.sc+=r.c;else{s.n+=r.n;s.x+=r.x;s.px=Math.max(s.px,r.px);s.mi+=r.mi}}
  return[...m.values()].filter(s=>s.t>0).map(s=>({...s,ctx:ratio(s.x,s.n),v:mode==='c'?s.c:s.t}))}
 const monthRows=()=>D.rows.filter(r=>r.d.startsWith(today.slice(0,7))),activeDays=a=>new Set(a.map(r=>r.d)).size;
+// 5-hour windows of Claude Code: one starts at the hour of the first request, the next one at the first request after it ends
+function windows(){
+ const H=new Map(),out=[];for(const r of D.log){const d=date(r.d);d.setHours(r.h,0,0,0);const v=H.get(+d)||{c:0,t:0,n:0};v.c+=r.c;v.t+=tokens(r);v.n+=r.n;H.set(+d,v)}
+ for(const[h,v]of[...H].sort((a,b)=>a[0]-b[0])){let w=out.at(-1);if(!w||h>=w.to)out.push(w={from:h,to:h+5*36e5,c:0,t:0,n:0});w.c+=v.c;w.t+=v.t;w.n+=v.n}
+ return out}
+// what is paid in a month, in dollars: the current month follows the page, the past ones keep what was entered then
+const thisKey=()=>key(new Date()).slice(0,7),recurring=()=>sum(prefs.extra.filter(x=>x.every!=='once'),x=>toUsd({cur:curOf(x),price:thisMonth(x)}));
+const feeOf=k=>k!==thisKey()&&prefs.paid[k]?prefs.paid[k].p:fee(),paidOf=k=>feeOf(k)+(k!==thisKey()&&prefs.paid[k]?prefs.paid[k].o:recurring())+sum(prefs.extra.filter(x=>x.every==='once'&&(x.date||'').startsWith(k)),toUsd);
+function recordPaid(){
+ const k=thisKey(),v={p:fee(),o:recurring()},old=prefs.paid[k];
+ if([...PLANS.map(x=>plan(x.k)),...prefs.extra].some(x=>toUsd(x)===null)||!v.p&&!v.o&&!Object.keys(prefs.paid).length||old?.p===v.p&&old?.o===v.o)return;
+ prefs.paid[k]=v;savePrefs()}
 function forecast(){const used=sum(monthRows(),r=>r.c),y=add(today,-1),from=[first,add(today,-14)].sort()[1],d=date(today);
  const n=from<=y?days(from,y).length:0,pace=n?sum(D.rows.filter(r=>r.d>=from&&r.d<=y),r=>r.c)/n:used,left=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate();
  return{used,pace,n,left,total:used+pace*left}}
@@ -253,9 +282,11 @@ home(box,p){
  el('div','two',card(t('byProject'),t('onlyClaude'),bars(group(within(D.projects,p),x=>proj(x.p),val))),card(t('byModel'),t('allTools'),bars(group(R,x=>x.m.replace(/^claude-/,''),val)))));
  const X=one?O:R,k=one?'h':'d';
  box.append(fold(t('details'),table([t(one?'hour':'day'),...['input','output','cacheWrite','cacheRead','totalTokens','cost'].map(x=>t(x))],[...new Set(X.map(r=>r[k]))].sort((a,b)=>a<b?1:-1).map(v=>{const q=X.filter(r=>r[k]===v),z=c=>sum(q,x=>x[c]);
-  return[one?slotOf(v):day(v,{...DM,year:'numeric'}),...['i','o','w','r'].map(c=>int(z(c))),int(sum(q,tokens)),usd(z('c'))]}))))},
+  return[one?slotOf(v):day(v,{...DM,year:'numeric'}),...['i','o','w','r'].map(c=>int(z(c))),int(sum(q,tokens)),usd(z('c'))]})),
+  button(t('exportCsv'),()=>csv(`ai-usage-${p.from}-${p.to}`,[...['day','tool','model','input','output','cacheWrite','cacheRead','totalTokens'].map(x=>t(x)),t('cost')+' (USD)'],[...R].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(r=>[r.d,KNOWN[r.a]||r.a,r.m,r.i,r.o,r.w,r.r,tokens(r),r.c])))))},
 
-sessions(box,p){
+sessions(box,p,id){
+ if(id)return sessionPage(box,id);
  const T=perSession(p),names=[...new Set(T.map(s=>s.p))].sort((a,b)=>proj(a).localeCompare(proj(b),loc));if(!names.includes(project))project='';
  const S=T.filter(s=>!project||s.p===project),tot=sum(S,s=>s.v),top=[...S].sort((a,b)=>b.v-a.v).slice(0,3);
  const sel=el('select','',new Option(t('allProjects'),''),...names.map(x=>new Option(proj(x),x)));sel.value=project;sel.ariaLabel=t('project');sel.dataset.k='proj';sel.onchange=()=>{project=sel.value;draw('proj')};
@@ -263,9 +294,10 @@ sessions(box,p){
  const rows=[...S].sort((a,b)=>get(b)-get(a)),shown=showAll?rows:rows.slice(0,15);
  const heads=[t('session'),...COLS.map(([k,x])=>{const b=el('button','',t(x)+(order===k?' ↓':''));b.type='button';b.dataset.k='o'+k;b.setAttribute('aria-pressed',order===k);b.onclick=()=>{order=k;draw('o'+k)};return b})];
  const more=rows.length>15?el('button','lk',showAll?t('showFirst'):t('showAll',{n:rows.length})):null;if(more){more.type='button';more.style.marginTop='14px';more.dataset.k='more';more.onclick=()=>{showAll=!showAll;draw('more')}}
- box.append(card(t('sessionsTitle'),(S.length>3?t('topThree',{p:pct(ratio(sum(top,s=>s.v),tot))})+' ':'')+t('clickColumn'),sel,
+ box.append(card(t('sessionsTitle'),(S.length>3?t('topThree',{p:pct(ratio(sum(top,s=>s.v),tot))})+' ':'')+t('clickColumn'),el('div','btns',sel,S.length?button(t('exportCsv'),()=>csv(`ai-sessions-${p.from}-${p.to}`,[...['session','project','start','end','requests'].map(x=>t(x)),t('activeTime')+' (min)',t('avgContextShort'),t('peak'),t('totalTokens'),t('subagents')+' (USD)',t('cost')+' (USD)'],
+   rows.map(s=>[s.title||t('untitled'),proj(s.p),stamp(s.from),stamp(s.to),s.n,Math.round(s.mi),Math.round(s.ctx),s.px,s.t,s.sc,s.c]))):null),
   S.length?table(heads,shown.map(s=>{const a=key(new Date(s.from)),b=key(new Date(s.to));
-   return[el('td','left name',el('b','',s.title||t('untitled')),el('div','sub',`${proj(s.p)} · ${day(a)}${a===b?'':' – '+day(b)}`),s.ctx>=LONG_CONTEXT?el('div','','⚠ '+t('longContext')):null),fmt(s.v),pct(ratio(s.v,tot)),int(s.n),duration(s.mi),tok(s.ctx),tok(s.px),s.sc?usd(s.sc):'–']})):el('div','sub',t('nothingPeriod')),more),
+   return[el('td','left name',(x=>{x.href='#sessions/'+s.id;return x})(el('a','',el('b','',s.title||t('untitled')))),el('div','sub',`${proj(s.p)} · ${day(a)}${a===b?'':' – '+day(b)}`),s.ctx>=LONG_CONTEXT?el('div','','⚠ '+t('longContext')):null),fmt(s.v),pct(ratio(s.v,tot)),int(s.n),duration(s.mi),tok(s.ctx),tok(s.px),s.sc?usd(s.sc):'–']})):el('div','sub',t('nothingPeriod')),more),
  card(t('howToRead'),'',el('div','',t('longContextHelp',{n:tok(LONG_CONTEXT)})),el('div','sub',t('sessionsNote'))))},
 
 hours(box,p){
@@ -279,7 +311,10 @@ hours(box,p){
  box.append(card(t('when'),t('whenSub'),el('div','scroll',h),legend),
   card(t('highlights'),'',tiles(tile(t('busiestDay'),cap(day(add('2024-01-01',bg[0]),{weekday:'long'})),line(bg)),tile(t('busiestHour'),`${hh(bh[0])}–${hh((bh[0]+1)%24)}`,line(bh)),tile(t('activeHours'),int(new Set(O.map(r=>r.d+' '+r.h)).size),tn('nActive',activeDays(O))))),
   el('div','two',card(t('byWeekday'),t('sorted'),bars(new Map([...G].map(([k,v])=>[W[k],v])))),card(t('byPart'),t('sorted'),bars(new Map([...F].map(([k,v])=>[t(PARTS[k]),v]))))),
-  fold(t('hourTable'),table([t('hour'),...W],HOURS.map(x=>[slotOf(x),...M.map(r=>r[x]?fmt(r[x]):'–')]))))},
+  fold(t('hourTable'),table([t('hour'),...W],HOURS.map(x=>[slotOf(x),...M.map(r=>r[x]?fmt(r[x]):'–')]))));
+ const all=windows(),V=all.filter(w=>(k=>k>=p.from&&k<=p.to)(key(new Date(w.from)))),now=all.at(-1)?.to>Date.now()?all.at(-1):null,vw=w=>mode==='c'?w.c:w.t,top=[...V].sort((a,b)=>vw(b)-vw(a)),name=w=>`${day(key(new Date(w.from)))}, ${clock(w.from)}–${clock(w.to)}`;
+ if(V.length)box.append(estimate(t('windows'),t('windowsSub'),tiles(tile(t('windowNow'),now?fmt(vw(now)):'–',now?t('windowEnds',{t:clock(now.to)}):t('windowNone')),tile(t('windowAvg'),fmt(sum(V,vw)/V.length),t('windowCount',{n:int(V.length)})),tile(t('windowTop'),fmt(vw(top[0])),name(top[0]))),
+  table([t('windowCol'),...['cost','totalTokens','requests','windowShare'].map(x=>t(x))],top.slice(0,8).map(w=>[name(w),usd(w.c),tok(w.t),int(w.n),pct(ratio(vw(w),vw(top[0])))]))))},
 
 efficiency(box,p){
  const R=within(D.rows,p),L=within(D.log,p),P=within(D.pauses,p),s=k=>sum(R,x=>x[k]),inp=s('i')+s('r')+s('w'),priced=R.some(r=>r.s!=null),no=D.noSavings.filter(m=>R.some(r=>r.m===m));
@@ -308,7 +343,7 @@ budget(box){
  const extraSums=()=>{if(!prefs.extra.length)return el('span');const X=prefs.extra.map(x=>({cur:curOf(x),price:thisMonth(x)})),T=total(X),G=total([...X,...PLANS.map(x=>plan(x.k))]);
   return el('div','sums',el('span','',t('otherThisMonth')+' ',el('b','',T.text)),el('span','',t('withPlans')+' ',el('b','',G.text)),G.note)};
  let A=month(),B,C=sums(),E=extraSums();
- const refresh=()=>{const a=month(),b=byMonth(),c=sums(),e=extraSums();A.replaceWith(a);B.replaceWith(b);C.replaceWith(c);E.replaceWith(e);A=a;B=b;C=c;E=e};
+ const refresh=()=>{recordPaid();const a=month(),b=byMonth(),c=sums(),e=extraSums();A.replaceWith(a);B.replaceWith(b);C.replaceWith(c);E.replaceWith(e);A=a;B=b;C=c;E=e};
  const currency=(id,v,name,set)=>{const s=el('select');s.id=id;s.append(...currencies().map(c=>new Option(c,c)));s.value=curOf(v);s.ariaLabel=t('currency')+(name?': '+name:'');s.onchange=()=>{set(s.value);prefs.cur=s.value;savePrefs();refresh()};return s};
  const joined=(f,s)=>{const both=el('div','both');f.lastChild.replaceWith(both);both.append(f.input,s);return f};
  const rows=PLANS.map(x=>{const v=plan(x.k),set=k=>y=>{prefs.plans={...prefs.plans,[x.k]:{...plan(x.k),[k]:y}}},left=el('div','sub'),id='p-'+x.k+'-';
@@ -333,34 +368,65 @@ budget(box){
  const plus=el('button','btn','+ '+t('addPayment'));plus.type='button';plus.id='add-payment';
  plus.onclick=()=>{const x={id:Date.now().toString(36),name:'',price:0,cur:curOf({}),every:'month',date:key(new Date())};prefs.extra.push(x);const r=line(x);list.append(r);refresh();r.querySelector('input').focus()};
  box.append(A,card(t('myPlans'),t('myPlansSub'),...rows,C),card(t('otherPayments'),t('otherPaymentsSub'),list,plus,E),
-  card(t('settings'),t('settingsSub'),field(input('f-limit','number',prefs.limit,y=>{prefs.limit=y;setTimeout(draw)}),t('limitField')),el('div','sub',t('limitSub'))));
+  card(t('settings'),t('settingsSub'),field(input('f-limit','number',prefs.limit,y=>{prefs.limit=y;setTimeout(draw)}),t('limitField')),el('div','sub',t('limitSub')),...(MAC?[]:[autoBox(),el('div','sub',t('autoSub'))])),
+  card(t('backup'),t('backupSub'),el('div','btns',button(t('exportSettings'),()=>download(`ai-usage-settings-${key(new Date())}.json`,'application/json',JSON.stringify({app:'ai-usage-dashboard',settings:prefs},null,1))),button(t('importSettings'),importSettings)),notice()));
  const g=el('div','chart'),d30=byDay(add(today,-29),today),per=group(D.rows,r=>r.d,r=>r.c),over=prefs.limit?d30.slots.filter(x=>per.get(x)>prefs.limit).length:0;
  box.append(card(t('last30'),prefs.limit?t('overDays',{a:over,b:d30.slots.length}):t('setLimit'),g));
  chart(g,{...d30,series:[{name:t('cost'),col:'var(--bar)',v:x=>per.get(x)}],f:usd,axis:axisUsd,label:t('last30'),ref:prefs.limit?{v:prefs.limit,name:t('limit')}:null});
- const byMonth=()=>card(t('byMonth'),'',table([...['month','activeDays','atApi'],...(fee()?['feeCol','value']:[])].map(x=>t(x)),[...group(D.rows,r=>r.d.slice(0,7),r=>r.c)].sort((a,b)=>a[0]<b[0]?1:-1).map(([k,v])=>[cap(day(k+'-01',MY))+(k===today.slice(0,7)?` (${t('current')})`:''),int(activeDays(D.rows.filter(r=>r.d.startsWith(k)))),usd(v),...(fee()?[usd(fee()),times(v)]:[])])));
+ const months=[...new Set(D.rows.map(r=>r.d.slice(0,7)))].sort(),before=k=>key(new Date(+k.slice(0,4),+k.slice(5)-2,1,12)).slice(0,7),spent=(k,until='99')=>sum(D.rows.filter(r=>r.d.startsWith(k)&&r.d.slice(8)<=until),r=>r.c);
+ // compared only if the whole previous month is known; the current month with the same days of the previous one
+ const change=k=>{const b=before(k),now=k===today.slice(0,7),q=first<=b+'-01'?spent(b,now?today.slice(8):'99'):0,v=q?spent(k)/q-1:null;return v===null?'–':(v>=0?'+':'−')+pct(Math.abs(v))};
+ const byMonth=()=>{const pay=months.some(k=>feeOf(k)),all=months.some(k=>paidOf(k)-feeOf(k)>0),guess=(pay||all)&&months.some(k=>k!==thisKey()&&!prefs.paid[k]);
+  return card(t('byMonth'),t('changeSub'),table([...['month','activeDays','totalTokens','atApi','change'],...(pay?['feeCol','value']:[]),...(all?['paidAll']:[])].map(x=>t(x)),[...months].reverse().map(k=>{const R=D.rows.filter(r=>r.d.startsWith(k)),v=spent(k);
+   return[cap(day(k+'-01',MY))+(k===today.slice(0,7)?` (${t('current')})`:''),int(activeDays(R)),tok(sum(R,tokens)),usd(v),change(k),...(pay?[usd(feeOf(k)),feeOf(k)?dec(v/feeOf(k))+'×':'–']:[]),...(all?[usd(paidOf(k))]:[])]})),guess?el('div','sub',t('paidGuess')):null)};
+ if(months.length>1){const h=el('div','chart'),here=ORDER.filter(f=>D.rows.some(r=>fam(r.a)===f)),slots=[];for(let k=months.at(-1);k>=months[0]&&slots.length<24;k=before(k))slots.unshift(k);
+  box.append(card(t('monthlyCost'),'',here.length>1?el('div','names',...here.map(f=>el('span','',dot(`var(--${f})`),famName(f)))):null,h));
+  chart(h,{slots,short:k=>day(k+'-01',{month:'short',year:'2-digit'}),long:k=>cap(day(k+'-01',MY)),series:here.map(f=>({name:famName(f),col:`var(--${f})`,v:k=>sum(D.rows.filter(r=>fam(r.a)===f&&r.d.startsWith(k)),r=>r.c)})),f:usd,axis:axisUsd,label:t('monthlyCost')})}
  B=byMonth();box.append(B,
   estimate(t('forecast'),t('forecastSub'),tiles(tile(t('forecastTile'),usd(f.total),t('forecastFrom',{v:usd(f.used),d:tn('nDays',f.left)})),tile(t('pace'),usd(f.pace),f.n?t('paceFrom',{d:tn('nDays',f.n)}):t('paceToday')))))}
 };
+// ---- one session ----
+function sessionPage(box,id){
+ const back=el('a','out back','← '+t('allSessions'));back.href='#sessions';box.append(back);
+ const s=perSession({from:first,to:today}).find(x=>x.id===id),T=D.turns?.[id]||[];if(!s){box.append(card('','',el('div','sub',t('noSession'))));return}
+ const a=key(new Date(s.from)),b=key(new Date(s.to)),avg=q=>ratio(sum(q,x=>x[2]),q.length),few=Math.min(10,Math.floor(T.length/2)),drops=T.filter((x,i)=>i&&T[i-1][1]>5e4&&x[1]<T[i-1][1]*.5).length,at=D.compact?.at;
+ box.append(card(s.title||t('untitled'),`${proj(s.p)} · ${day(a)}, ${clock(s.from)} – ${a===b?'':day(b)+', '}${clock(s.to)}`,tiles(
+  tile(t('cost'),usd(s.c),s.sc?t('ofSubagents',{v:usd(s.sc)}):''),tile(t('requests'),int(s.n),t('activeFor',{t:duration(s.mi)})),
+  tile(t('lateCost'),few?usd(avg(T.slice(-few))):'–',few?t('earlyCost',{n:few,v:usd(avg(T.slice(0,few)))}):''),
+  tile(t('avgContextShort'),tok(s.ctx),t('eachTime')),tile(t('peak'),tok(s.px),s.ctx>=LONG_CONTEXT?'⚠ '+t('longContext'):''),tile(t('drops'),int(drops),t('dropsSub')))));
+ if(!T.length)return;
+ const g=el('div','chart'),n=Math.min(T.length,innerWidth<700?40:100),cutAt=i=>Math.floor(i*T.length/n),slots=[...Array(n).keys()],part=i=>T.slice(cutAt(i),cutAt(i+1)),when=i=>{const x=s.from+T[cutAt(i)][0]*1e3;return`${day(key(new Date(x)))}, ${clock(x)}`};
+ box.append(card(t('contextGrowth'),t('contextGrowthSub'),g));
+ chart(g,{slots,short:i=>int(cutAt(i)+1),long:i=>{const x=cutAt(i)+1,y=cutAt(i+1);return`${t('requestN',{n:x===y?int(x):int(x)+'–'+int(y)})} · ${when(i)}`},hourly:true,series:[{name:t('avgContextShort'),col:'var(--bar)',v:i=>avg(part(i).map(x=>[0,0,x[1]]))}],f:tok,axis:axisTok,label:t('contextGrowth'),ref:at&&s.px>=at?{v:at,name:'/compact'}:null});
+ if(at)box.append(estimate(t('compacting'),t('compactingSub',{a:tok(at),b:tok(D.compact.keep)}),s.cut>=.01?tiles(tile(t('avoidable'),usd(s.cut),t('ofSession',{p:pct(ratio(s.cut,s.c))}))):el('div','',t('nothingAvoidable'))))}
+// ---- backup of the settings ----
+let message=null; // shown once in the backup card, with the way back
+const notice=()=>{const m=message;message=null;if(!m)return null;const e=el('div','gone',el('span','sub',m.text),m.undo?button(t('undo'),()=>{setPrefs(m.undo);render()},'out'):null);e.setAttribute('role','status');return e};
+function setPrefs(p){prefs=checked(p);savePrefs();setLang(prefs.lang||D?.language||'en');applyLook()}
+function importSettings(){const i=el('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{
+  try{const x=JSON.parse(await i.files[0].text());if(x?.app!=='ai-usage-dashboard'||!x.settings||typeof x.settings!=='object')throw 0;const old=prefs;setPrefs(x.settings);recordPaid();message={text:t('imported'),undo:old}}
+  catch{message={text:'⚠ '+t('badFile')}}render()};i.click()}
+function autoBox(){const i=el('input'),l=el('label','check',i,t('auto'));i.type='checkbox';i.checked=prefs.auto;i.onchange=()=>{prefs.auto=i.checked;savePrefs()};return l}
 // ---- drawing ----
 const warn=x=>$('warnings').append(el('div','warn','⚠ '+x));
 function frame(){$('title').textContent=t('title');const s=$('lang');s.ariaLabel=t('language');s.replaceChildren(...LANGS.map(([k,n])=>new Option(n,k)));s.value=lang;$('warnings').replaceChildren();$('look').ariaLabel=$('look').title=t('look');
  const b=$('update'),c=D&&new Date(D.created),when=updating?t('updating'):c?t('updatedAt',{t:c.toLocaleString(loc,{...(key(c)===key(new Date())?{}:DM),hour:'2-digit',minute:'2-digit'})}):'';
- b.lastChild.textContent=t('update');b.setAttribute('aria-disabled',updating);if($('when').textContent!==when)$('when').textContent=when;if(updating)$('warnings').append(el('div','warn',t('confirmOpen')));if(noAnswer)warn(t('noAnswer'))}
+ b.lastChild.textContent=t('update');b.setAttribute('aria-disabled',updating);if($('when').textContent!==when)$('when').textContent=when;if(updating)$('warnings').append(el('div','warn',t('confirmOpen')));if(noAnswer)warn(t(MAC?'openAgain':'noAnswer'))}
 function draw(focus){
- const hash=location.hash.slice(1),pg=PAGES.includes(hash)?hash:'home',p=range(),y=scrollY;$('tip').hidden=true;frame();
+ const[hash,id]=location.hash.slice(1).split('/'),pg=PAGES.includes(hash)?hash:'home',at=pg+(id||''),p=range(),y=scrollY;$('tip').hidden=true;frame();
  $('nav').ariaLabel=t('pages');$('nav').replaceChildren(...PAGES.map(k=>{const a=el('a','',t(k));a.href='#'+k;if(k===pg)a.setAttribute('aria-current','page');return a}));
  {const n=$('nav'),a=n.querySelector('[aria-current]');n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2}
  document.title=`${t(pg)} · ${t('title')}`;
- const F=$('filters');F.replaceChildren();F.hidden=pg==='budget';
- if(pg!=='budget'){F.append(seg('period',[['1',t('today')],...['7','30','90'].map(n=>[n,t('nd',{n})]),['0',t('all')]],picked?null:per,v=>{per=v;picked=null}));if(pg!=='efficiency')F.append(seg('measure',[['c',t('cost')],['t',t('tokens')]],mode,v=>mode=v));
+ const F=$('filters');F.replaceChildren();F.hidden=pg==='budget'||!!id;
+ if(!F.hidden){F.append(seg('period',[['1',t('today')],...['7','30','90'].map(n=>[n,t('nd',{n})]),['0',t('all')]],picked?null:per,v=>{per=v;picked=null}));if(pg!=='efficiency')F.append(seg('measure',[['c',t('cost')],['t',t('tokens')]],mode,v=>mode=v));
   if(picked){const b=el('button','lk',`${day(picked,FULL)}  ✕`);b.type='button';b.ariaLabel=`${t('clearDay')}: ${day(picked,FULL)}`;b.onclick=()=>{picked=null;draw()};F.append(b)}}
  if(window.UPDATE_ERROR)warn(t('updateFailed',{e:window.UPDATE_ERROR}));
  if(Date.now()-D.created>36e5)warn(t('stale'));
  if(D.unpriced.length)warn(t('unpriced',{m:D.unpriced.join(', ')}));
  const now=sum(D.rows.filter(r=>r.d===today),r=>r.c);if(pg==='home'&&prefs.limit&&now>prefs.limit)warn(t('overLimit',{a:usd(now),b:usd(prefs.limit)}));
  $('foot').textContent=t('footer',{d:new Date(D.created).toLocaleString(loc,{dateStyle:'long',timeStyle:'short'})});
- const open=[...document.querySelectorAll('#body details')].map(d=>d.open),c=$('body'),same=c.dataset.pg===pg;c.dataset.pg=pg;c.style.minHeight=same?c.offsetHeight+'px':'';c.replaceChildren();
- draws[pg](c,p);if(same)[...c.querySelectorAll('details')].forEach((d,i)=>d.open=!!open[i]);c.style.minHeight='';scrollTo(0,same?y:0);
+ const open=[...document.querySelectorAll('#body details')].map(d=>d.open),c=$('body'),same=c.dataset.pg===at;c.dataset.pg=at;c.style.minHeight=same?c.offsetHeight+'px':'';c.replaceChildren();
+ draws[pg](c,p,id);if(same)[...c.querySelectorAll('details')].forEach((d,i)=>d.open=!!open[i]);c.style.minHeight='';scrollTo(0,same?y:0);
  if(typeof focus==='string')document.querySelector(`[data-k="${CSS.escape(focus)}"]`)?.focus({preventScroll:true})}
 function empty(){frame();document.title=t('title');warn(t('noData'));if(window.UPDATE_ERROR)warn(window.UPDATE_ERROR)}
 const render=()=>D?draw():empty();
@@ -374,11 +440,13 @@ const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 const load=f=>new Promise(ok=>{const s=el('script');s.src=f+'?'+Date.now();s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)});
 $('update').onclick=async()=>{
  if(updating)return;
+ if(MAC){noAnswer=true;render();return} // there a link can only open an app
  const start=Date.now(),done=()=>window.UPDATE_TIME>=start;
  updating=true;noAnswer=false;render();location.href=UPDATE_LINK;
  while(!done()&&Date.now()-start<9e4){await sleep(1000);await load('status.js')}
  if(done())await load('data.js');else noAnswer=true;
  while(document.activeElement?.tagName==='INPUT')await sleep(300); // do not redraw while a number is being typed
  updating=false;setData();render()};
-setData();render();
+setData();if(D)recordPaid();render();
+if(prefs.auto&&!MAC&&D&&Date.now()-D.created>6e5)$('update').click();
 </script></body></html>
