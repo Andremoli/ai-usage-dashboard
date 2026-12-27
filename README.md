@@ -29,7 +29,6 @@ The cost of pauses and the end-of-month forecast are estimates, so they have the
 
 - Windows
 - [Node.js](https://nodejs.org) LTS
-- Claude Code, already used on this PC
 
 ## How to use it
 
